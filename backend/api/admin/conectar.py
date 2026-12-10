@@ -44,6 +44,7 @@ SCOPES_TIKTOK = ("user.info.basic", "user.info.profile", "user.info.stats", "vid
 TIKTOK_AUTH = "https://www.tiktok.com/v2/auth/authorize/"
 TIKTOK_TOKEN = "https://open.tiktokapis.com/v2/oauth/token/"
 TIKTOK_USUARIO = "https://open.tiktokapis.com/v2/user/info/"
+TIKTOK_REVOCAR = "https://open.tiktokapis.com/v2/oauth/revoke/"
 
 SCOPES_GOOGLE = (
     "https://www.googleapis.com/auth/analytics.readonly",
@@ -491,3 +492,28 @@ def expiracion(proveedor: str, token: dict[str, Any]) -> datetime | None:
     if proveedor == "google" or not seg:
         return None  # refresh token: no expira; Meta business token: según respuesta
     return datetime.now(UTC) + timedelta(seconds=int(seg))
+
+
+async def revocar_en_proveedor(
+    config: Configuracion, plataforma: str, credencial: str | None
+) -> bool:
+    """Retira el permiso de DatIO en la plataforma, si la plataforma lo permite.
+
+    Hoy solo TikTok (su token es propio de la cuenta). Meta, Google y LinkedIn usan tokens de
+    la agencia o del usuario que conectó varias cuentas: revocarlos cortaría las demás.
+    Devuelve True si la plataforma confirmó la revocación."""
+    if plataforma != "tiktok" or not credencial or not credencial.startswith("{"):
+        return False
+    token = json.loads(credencial).get("access_token")
+    if not token or not config.tiktok_client_key or not config.tiktok_client_secret:
+        return False
+    async with httpx.AsyncClient(timeout=20) as http:
+        r = await http.post(
+            TIKTOK_REVOCAR,
+            data={
+                "client_key": config.tiktok_client_key,
+                "client_secret": config.tiktok_client_secret,
+                "token": token,
+            },
+        )
+    return r.status_code < 400

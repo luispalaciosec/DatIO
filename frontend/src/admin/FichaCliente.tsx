@@ -379,6 +379,12 @@ function Cuentas({ cliente, catalogos, alGuardar }: { cliente: ClienteDetalle; c
     } catch (err) { setAviso({ error: (err as ErrorApi).message }); }
   }
   async function alternar(c: CuentaAdmin) { await api.admin.editarCuenta(c.id, { activo: !c.activo }); alGuardar(); }
+  async function desconectar(c: CuentaAdmin) {
+    const nombre = `${c.plataforma_nombre} · ${c.nombre_cuenta ?? c.id_externo}`;
+    if (!window.confirm(`¿Desconectar ${nombre}?\n\nSe borra el token${c.plataforma === "tiktok" ? " y se retira el permiso de DatIO en TikTok" : ""}. El histórico se conserva y vuelve a verse si la reconectas.`)) return;
+    await api.admin.desconectarCuenta(c.id);
+    alGuardar();
+  }
   return (
     <div className="grid">
       <div className="bloque tarjeta conectar" style={{ "--ancho": 12 } as React.CSSProperties}>
@@ -414,7 +420,10 @@ function Cuentas({ cliente, catalogos, alGuardar }: { cliente: ClienteDetalle; c
                 <td>{c.plataforma_nombre}</td><td><code>{c.id_externo}</code></td><td>{c.nombre_cuenta ?? "—"}</td>
                 <td>{c.tiene_credencial ? "propia" : "de la agencia"}</td>
                 <td>{c.ultima_captura ? new Date(c.ultima_captura).toLocaleString("es-EC") : "nunca"}</td>
-                <td><button className="boton-pdf" onClick={() => alternar(c)}>{c.activo ? "Pausar" : "Activar"}</button></td>
+                <td className="acciones-cuenta">
+                  <button className="boton-pdf" onClick={() => alternar(c)}>{c.activo ? "Pausar" : "Activar"}</button>
+                  {c.tiene_credencial && <button className="boton-pdf secundario" onClick={() => desconectar(c)}>Desconectar</button>}
+                </td>
               </tr>))}</tbody>
           </table></div>
         )}

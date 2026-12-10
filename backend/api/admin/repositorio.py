@@ -218,6 +218,25 @@ class RepositorioAdmin:
             clave,
         )
 
+    async def cuenta_para_desconectar(self, cuenta_id: int, clave: str) -> dict[str, Any] | None:
+        fila = await self._pool.fetchrow(
+            "SELECT plataforma, CASE WHEN credencial_cifrada IS NULL THEN NULL "
+            "ELSE pgp_sym_decrypt(credencial_cifrada, $2) END AS credencial "
+            "FROM cuentas_conectadas WHERE id = $1",
+            cuenta_id,
+            clave,
+        )
+        return dict(fila) if fila else None
+
+    async def desconectar_cuenta(self, cuenta_id: int) -> None:
+        """Borra el token y pausa la cuenta. El histórico se conserva: al reconectar la misma
+        cuenta (mismo id externo) se reactiva y vuelve a verse."""
+        await self._pool.execute(
+            "UPDATE cuentas_conectadas SET credencial_cifrada = NULL, token_expira_en = NULL, "
+            "activo = FALSE WHERE id = $1",
+            cuenta_id,
+        )
+
     async def cuenta_cliente(self, cuenta_id: int) -> int | None:
         v = await self._pool.fetchval(
             "SELECT cliente_id FROM cuentas_conectadas WHERE id = $1", cuenta_id

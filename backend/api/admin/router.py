@@ -6,9 +6,11 @@ from typing import Annotated, Any
 from urllib.parse import parse_qs
 
 import asyncpg
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, EmailStr, Field
 
+from api.admin.conectar import revocar_en_proveedor
 from api.admin.repositorio import RepositorioAdmin, UsuarioDeOtroClienteError
 from api.alertas.repositorio import RepositorioAlertas
 from api.auth.admin_supabase import asegurar_usuario_auth
@@ -228,6 +230,29 @@ async def editar_cuenta(
             raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "CLAVE_CIFRADO no configurada")
         await repo.guardar_credencial(cuenta_id, cuerpo.credencial, config.clave_cifrado)
     return {"estado": "ok"}
+
+
+@router.post("/cuentas/{cuenta_id}/desconectar")
+async def desconectar_cuenta(
+    cuenta_id: int,
+    _: Equipo,
+    repo: Repo,
+    config: Annotated[Configuracion, Depends(obtener_config_app)],
+) -> dict[str, Any]:
+    """Quita la conexión: revoca el permiso en la plataforma (TikTok), borra el token y pausa
+    la cuenta. Los datos ya capturados se conservan."""
+    if not config.clave_cifrado:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "CLAVE_CIFRADO no configurada")
+    cuenta = await repo.cuenta_para_desconectar(cuenta_id, config.clave_cifrado)
+    if cuenta is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Cuenta no encontrada")
+    try:
+        revocado = await revocar_en_proveedor(config, cuenta["plataforma"], cuenta["credencial"])
+    except httpx.HTTPError:
+        log.warning("No se pudo revocar en %s la cuenta %s", cuenta["plataforma"], cuenta_id)
+        revocado = False
+    await repo.desconectar_cuenta(cuenta_id)
+    return {"estado": "ok", "revocado_en_plataforma": revocado}
 
 
 # ---- usuarios ---------------------------------------------------------------

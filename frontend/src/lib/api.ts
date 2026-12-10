@@ -98,6 +98,8 @@ export const api = {
     conexion: (id: number) => llamar<Conexion>(`/admin/conexiones/${id}`),
     activarConexion: (id: number, activos: ActivoConexion[]) =>
       llamar<{ cuentas: number[] }>(`/admin/conexiones/${id}/activar`, { method: "POST", body: JSON.stringify({ activos }) }),
+    desconectarCuenta: (id: number) =>
+      llamar<{ estado: string; revocado_en_plataforma: boolean }>(`/admin/cuentas/${id}/desconectar`, { method: "POST" }),
     capturas: (limite = 50) => llamar<Captura[]>(`/admin/capturas?limite=${limite}`),
     guardarCrm: (cliente_id: number, cuerpo: { proveedor: string | null; empresa_ref: string | null; contacto_ref: string | null; config?: Record<string, unknown>; credencial?: string }) =>
       llamar<{ estado: string }>(`/admin/clientes/${cliente_id}/crm`, { method: "PUT", body: JSON.stringify(cuerpo) }),
