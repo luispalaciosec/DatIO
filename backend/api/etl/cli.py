@@ -29,6 +29,9 @@ from api.prediccion.evaluacion import evaluar_proyecciones
 from api.puente.disparadores import ResumenPuente, correr_puente
 from api.puente.repositorio import RepositorioPuente
 from api.reportes.envio import enviar_mensuales
+from api.riesgo.correo import enviar_riesgo
+from api.riesgo.repositorio import RepositorioRiesgo
+from api.riesgo.servicio import correr_riesgo, lunes_de
 
 
 async def ejecutar(
@@ -38,6 +41,7 @@ async def ejecutar(
     forzar_radar: bool = False,
     live: bool = False,
     alertas: bool = True,
+    forzar_riesgo: bool = False,
 ) -> tuple[ResumenCorrida, ResumenRadar | None, ResumenAlertas | None, ResumenPuente | None]:
     config = obtener_config()
     pool = await crear_pool(config.database_url)
@@ -59,6 +63,17 @@ async def ejecutar(
                 d for d in config.alertas_destinatarios_extra if d not in destinatarios
             ]
             await enviar_resumen(config, destinatarios, alertas_resumen.nuevas, hoy.isoformat())
+            if hoy.weekday() == 0 or forzar_riesgo:  # lunes: ranking interno de riesgo
+                # Aislado: un fallo del ranking no debe saltarse el puente ni los mensuales.
+                try:
+                    ranking = await correr_riesgo(RepositorioRiesgo(pool), hoy)
+                    for ev in ranking:
+                        logging.getLogger(__name__).info(
+                            "riesgo: %s %s %s", ev.nivel, ev.puntaje, ev.cliente
+                        )
+                    await enviar_riesgo(config, destinatarios, ranking, lunes_de(hoy).isoformat())
+                except Exception:
+                    logging.getLogger(__name__).exception("ranking de riesgo falló")
         puente_resumen = None
         if alertas and plataforma is None and not live:
             hoy = hoy_en(config.zona_horaria)
@@ -88,6 +103,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--forzar-radar", action="store_true", help="radar aunque no toque")
     parser.add_argument("--live", action="store_true", help="captura intradía provisional")
     parser.add_argument("--sin-alertas", action="store_true", help="no detectar ni avisar alertas")
+    parser.add_argument(
+        "--forzar-riesgo", action="store_true", help="ranking de riesgo aunque no sea lunes"
+    )
     args = parser.parse_args(argv)
 
     resumen, radar, alertas, puente = asyncio.run(
@@ -98,6 +116,7 @@ def main(argv: list[str] | None = None) -> int:
             args.forzar_radar,
             args.live,
             not args.sin_alertas,
+            args.forzar_riesgo,
         )
     )
     for r in resumen.resultados:
