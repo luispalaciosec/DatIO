@@ -422,7 +422,7 @@ function Cuentas({ cliente, catalogos, alGuardar }: { cliente: ClienteDetalle; c
                 <td>{c.ultima_captura ? new Date(c.ultima_captura).toLocaleString("es-EC") : "nunca"}</td>
                 <td className="acciones-cuenta">
                   <button className="boton-pdf" onClick={() => alternar(c)}>{c.activo ? "Pausar" : "Activar"}</button>
-                  {c.tiene_credencial && <button className="boton-pdf secundario" onClick={() => desconectar(c)}>Desconectar</button>}
+                  {c.tiene_credencial && <button className="boton-secundario" onClick={() => desconectar(c)}>Desconectar</button>}
                 </td>
               </tr>))}</tbody>
           </table></div>

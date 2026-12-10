@@ -481,4 +481,3 @@ table.tarjeta strong { font-weight: 500; color: var(--color-secundario); }
 .boton-peligro { align-self: flex-start; padding: 9px 16px; border-radius: 999px; border: 0; background: var(--rojo); color: #fff; font: inherit; font-size: 13px; cursor: pointer; }
 .boton-peligro:disabled { opacity: .45; cursor: not-allowed; }
 .acciones-cuenta { display: flex; gap: 8px; justify-content: flex-end; }
-.boton-pdf.secundario { background: transparent; color: var(--color-secundario); box-shadow: inset 0 0 0 1px rgba(31, 31, 31, .25); }
