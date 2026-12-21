@@ -8,6 +8,7 @@ import { Entrar } from "./reporte/Entrar";
 import { Reporte } from "./reporte/Reporte";
 import { Inicio } from "./reporte/Inicio";
 import { Admin } from "./admin/Admin";
+import { Portada } from "./portada/Portada";
 
 export function App() {
   const [sesion, setSesion] = useState<Session | null | undefined>(undefined);
@@ -33,11 +34,20 @@ export function App() {
     );
   }
   if (sesion === undefined) return null; // resolviendo sesión
-  if (!sesion) return <Entrar />;
+  if (!sesion) {
+    // Sin sesión: la raíz es la portada pública; cualquier otra ruta pide entrar.
+    return (
+      <Routes>
+        <Route path="/" element={<Portada />} />
+        <Route path="*" element={<Entrar />} />
+      </Routes>
+    );
+  }
 
   return (
     <Routes>
       <Route path="/" element={<Inicio />} />
+      <Route path="/entrar" element={<Navigate to="/" replace />} />
       <Route path="/admin" element={<Admin />} />
       <Route path="/admin/clientes/:id" element={<Admin />} />
       <Route path="/admin/usuarios" element={<Admin />} />

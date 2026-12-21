@@ -16,3 +16,7 @@ backend/google-sa.json
 frontend/.env
 frontend/dist/
 frontend/tsconfig.tsbuildinfo
+
+# Impeccable: capturas y caché locales
+.impeccable/review/
+.impeccable/hook.cache.json
