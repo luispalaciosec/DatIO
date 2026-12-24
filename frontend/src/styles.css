@@ -156,6 +156,9 @@ table.publicaciones .num { text-align: right; font-variant-numeric: tabular-nums
 .admin { max-width: 1480px; overflow-x: hidden; margin: 18px auto; padding: 22px 28px 36px; border-radius: 32px; background: linear-gradient(160deg, #ffffff, #f7f7f9); box-shadow: 0 30px 80px rgba(20,20,30,.08); min-height: calc(100vh - 36px); }
 .admin-cabecera { display: flex; align-items: center; gap: 16px; }
 .admin-cabecera .marca { text-decoration: none; color: inherit; }
+.admin-cabecera .marca span { white-space: nowrap; }
+@media (max-width: 480px) { .admin-cabecera { gap: 10px; } .admin-cabecera .marca { padding-right: 14px; } .admin-cabecera .marca span { font-size: 17px; } }
+@media (max-width: 1360px) { .admin-cabecera { flex-wrap: wrap; } .admin-cabecera .acciones { margin-left: auto; } .admin-cabecera .tabs { order: 3; max-width: 100%; margin: 0; overflow-x: auto; } }
 .admin-cabecera .marca img { height: 28px; border-radius: 8px; }
 .admin-cabecera .tabs a.activa, .admin-cabecera .tabs a:hover { background: var(--color-secundario); color: #fff; }
 .admin-cuerpo { margin-top: 8px; }
@@ -532,3 +535,41 @@ table.tarjeta strong { font-weight: 500; color: var(--color-secundario); }
 .genoma-acuerdo dd { margin: 0; text-align: right; }
 @media (max-width: 1100px) { .genoma-columnas { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 700px) { .genoma-ficha { grid-template-columns: minmax(0, 1fr); } .genoma-hallazgos > li { padding: 16px; grid-template-columns: minmax(0, 1fr); } .genoma-estado { justify-self: start; } }
+
+/* Gastos por cliente */
+.gastos-controles { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.gastos-controles label { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--gris-700); }
+.gastos-controles select { padding: 9px 12px; border: 1px solid var(--gris-300); border-radius: 12px; background: #fff; font: inherit; font-size: 14px; color: var(--color-secundario); }
+.gastos section { margin-top: 40px; }
+.gastos h2 { margin: 0 0 14px; font-size: 28px; font-weight: 300; }
+.admin .gastos-tabla tbody th, .admin .gastos-tabla tfoot th { font-size: 13px; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--color-secundario); border-bottom: 1px solid var(--gris-100); }
+.admin .gastos-tabla thead .num { text-align: right; }
+.admin .gastos-tabla tbody tr:last-child th { border-bottom: 0; }
+.admin .gastos-tabla tfoot tr:last-child :is(th, td) { border-top: 1px solid var(--gris-300); border-bottom: 0; font-weight: 500; }
+.gastos-tabla strong { font-weight: 500; }
+.gastos-nota { display: block; margin-top: 2px; }
+.gastos-explica { margin-top: 12px; max-width: 75ch; font-size: 13px; line-height: 1.5; color: var(--gris-700); }
+.gastos-columnas { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+.gastos-lista { list-style: none; margin: 0; padding: 6px 24px; font-size: 14px; }
+.gastos-lista li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 14px 0; }
+.gastos-lista li + li { border-top: 1px solid var(--gris-200); }
+.gastos-lista li > :first-child { flex: 1 1 180px; overflow-wrap: anywhere; }
+.gastos-lista strong { font-weight: 500; }
+.gastos-lista small { display: block; margin-top: 2px; font-size: 12px; color: var(--gris-700); }
+.gastos-precio { font-variant-numeric: tabular-nums; }
+.gastos-botones { display: flex; gap: 8px; }
+.gastos :focus-visible { outline: 2px solid var(--color-secundario); outline-offset: 3px; }
+@media (max-width: 900px) { .gastos-columnas { grid-template-columns: minmax(0, 1fr); } }
+.gastos .tabla-scroll { container-type: inline-size; }
+@container (width < 620px) {
+  .gastos .gastos-tabla { min-width: 0; }
+  .gastos-tabla thead { display: none; }
+  .gastos-tabla :is(tbody, tfoot, tr, th, td) { display: block; }
+  .gastos-tabla tr { padding: 12px 14px; }
+  .gastos-tabla tr + tr, .gastos-tabla tfoot { border-top: 1px solid var(--gris-200); }
+  .admin .gastos-tabla :is(tbody, tfoot) tr :is(th, td) { padding: 3px 0; border: 0; }
+  .admin .gastos-tabla :is(tbody, tfoot) th { font-size: 15px; }
+  .gastos-tabla td { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; text-align: right; }
+  .gastos-tabla td::before { content: attr(data-col); text-align: left; color: var(--gris-700); font-weight: 400; }
+  .gastos-nota { grid-column: 1 / -1; }
+}

@@ -25,6 +25,7 @@ from api.etl.mantenimiento import mantenimiento
 from api.etl.radar import ResumenRadar, correr_radar
 from api.etl.repositorio import RepositorioETL
 from api.etl.runner import ResumenCorrida, correr_todos
+from api.gastos.servicio import sincronizar_apify
 from api.genoma.servicio import correr_genoma
 from api.observabilidad import iniciar_sentry
 from api.prediccion.evaluacion import evaluar_proyecciones
@@ -93,6 +94,13 @@ async def ejecutar(
             if hoy.weekday() == 6:  # domingo: compactar snapshots y caducar conexiones
                 m = await mantenimiento(pool)
                 logging.getLogger(__name__).info("mantenimiento: %s", m)
+        if radar and plataforma is None and not live:
+            # Aislado: no saber cuánto costó Apify no debe marcar la captura como caída.
+            try:
+                costos = await sincronizar_apify(pool, config)
+                logging.getLogger(__name__).info("gastos de Apify: %s", costos)
+            except Exception:
+                logging.getLogger(__name__).exception("gastos de Apify falló")
         return resumen, radar_resumen, alertas_resumen, puente_resumen
     finally:
         await pool.close()

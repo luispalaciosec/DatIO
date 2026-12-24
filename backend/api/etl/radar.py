@@ -69,6 +69,14 @@ class Perfil:
     crudo: Any
 
 
+class CorridaApifyError(RuntimeError):
+    """La corrida falló, pero Apify pudo cobrarla: lleva {actor: run_id} para /admin/gastos."""
+
+    def __init__(self, mensaje: str, corridas: dict[str, str]) -> None:
+        super().__init__(mensaje)
+        self.corridas = corridas
+
+
 # ---- utilidades ----------------------------------------------------------------------
 
 
@@ -327,18 +335,21 @@ async def ejecutar_actor(
         r.raise_for_status()
         run = r.json()["data"]
         run_id = str(run["id"])
-        esperado = 0
-        while run["status"] not in ("SUCCEEDED", "FAILED", "ABORTED", "TIMED-OUT"):
-            await asyncio.sleep(5)
-            esperado += 5
-            if esperado > timeout_seg:
-                raise TimeoutError(f"Apify run {run_id} no terminó en {timeout_seg}s")
-            run = (await http.get(f"{API}/actor-runs/{run_id}", headers=cab)).json()["data"]
-        if run["status"] != "SUCCEEDED":
-            raise RuntimeError(f"Apify run {run_id} terminó en {run['status']}")
-        items = (
-            await http.get(f"{API}/datasets/{run['defaultDatasetId']}/items", headers=cab)
-        ).json()
+        try:
+            esperado = 0
+            while run["status"] not in ("SUCCEEDED", "FAILED", "ABORTED", "TIMED-OUT"):
+                await asyncio.sleep(5)
+                esperado += 5
+                if esperado > timeout_seg:
+                    raise TimeoutError(f"Apify run {run_id} no terminó en {timeout_seg}s")
+                run = (await http.get(f"{API}/actor-runs/{run_id}", headers=cab)).json()["data"]
+            if run["status"] != "SUCCEEDED":
+                raise RuntimeError(f"Apify run {run_id} terminó en {run['status']}")
+            items = (
+                await http.get(f"{API}/datasets/{run['defaultDatasetId']}/items", headers=cab)
+            ).json()
+        except Exception as e:
+            raise CorridaApifyError(f"{type(e).__name__}: {e}", {actor: run_id}) from e
     return list(items), float(run.get("usageTotalUsd") or 0), run_id
 
 
@@ -374,12 +385,17 @@ async def perfiles_de_red(
         paginas, costo1, run1 = await ejecutar_actor(
             config, ACTORES["meta_fb"], entrada_actor("meta_fb", handles)
         )
-        posts, costo2, run2 = await ejecutar_actor(
-            config,
-            ACTORES["meta_fb_publicaciones"],
-            entrada_actor("meta_fb_publicaciones", handles),
-        )
-        resumen.costo_usd += costo1 + costo2
+        resumen.costo_usd += costo1
+        try:
+            posts, costo2, run2 = await ejecutar_actor(
+                config,
+                ACTORES["meta_fb_publicaciones"],
+                entrada_actor("meta_fb_publicaciones", handles),
+            )
+        except CorridaApifyError as e:
+            e.corridas[ACTORES["meta_fb"]] = run1  # la primera ya se pagó
+            raise
+        resumen.costo_usd += costo2
         corridas[ACTORES["meta_fb"]] = run1
         corridas[ACTORES["meta_fb_publicaciones"]] = run2
         por_pagina = _agrupar("meta_fb", paginas)
@@ -390,6 +406,17 @@ async def perfiles_de_red(
             salida[h] = perfil_facebook(pagina, por_posts.get(h, []))
         return salida, corridas
     raise LookupError(f"{plataforma}: sin actor de Apify todavía")
+
+
+async def _guardar_sin_datos(repo: RepositorioETL, c: dict[str, Any], error: Exception) -> None:
+    """Una corrida cobrada que no trajo datos también deja su run_id, para repartir su costo."""
+    if isinstance(error, CorridaApifyError):
+        await repo.guardar_raw_competidor(
+            c["id"],
+            ",".join(error.corridas),
+            {"runs": error.corridas, "handle": c["handle"]},
+            {"error": str(error)},
+        )
 
 
 async def correr_radar(
@@ -421,11 +448,13 @@ async def correr_radar(
             log.exception("Radar %s falló", plataforma)
             for c in comps:
                 resumen.errores[c["id"]] = f"{type(e).__name__}: {e}"
+                await _guardar_sin_datos(repo, c, e)
             continue
         for c in comps:
             perfil = perfiles.get(c["handle"].lower())
             if perfil is None:
                 resumen.errores[c["id"]] = "Apify no devolvió este perfil (¿usuario incorrecto?)"
+                await _guardar_sin_datos(repo, c, CorridaApifyError("sin perfil", corridas))
                 continue
             await repo.guardar_raw_competidor(
                 c["id"], ",".join(corridas), {"runs": corridas, "handle": c["handle"]}, perfil.crudo
@@ -510,6 +539,7 @@ async def correr_radar_pauta(
         log.exception("Radar de pauta falló")
         for c in competidores_fb:
             resumen.errores[c["id"]] = f"pauta: {type(e).__name__}: {e}"
+            await _guardar_sin_datos(repo, c, e)
         return
     resumen.costo_usd += costo
     por_pagina = _agrupar("pauta", items)

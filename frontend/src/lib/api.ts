@@ -1,5 +1,5 @@
 import { supabase } from "./supabase";
-import type { EtiquetasGenoma, MarcaGenoma, RevisionGenoma, EstructuraReporte, ResultadoInvitacion, CatalogoPlataforma, ConsultaDatos, ResultadoDatos, EmpresaCrm, EvaluacionCrm, DisparoCrm,
+import type { GastosMes, EtiquetasGenoma, MarcaGenoma, RevisionGenoma, EstructuraReporte, ResultadoInvitacion, CatalogoPlataforma, ConsultaDatos, ResultadoDatos, EmpresaCrm, EvaluacionCrm, DisparoCrm,
   ActivoConexion, Conexion, Captura, Catalogos, ClienteAdmin, ClienteDetalle, Rango, Reporte, RespuestaConsulta, TemaAdmin, UsuarioAdmin, AlertaAdmin,
 } from "./tipos";
 
@@ -100,6 +100,12 @@ export const api = {
       llamar<{ cuentas: number[] }>(`/admin/conexiones/${id}/activar`, { method: "POST", body: JSON.stringify({ activos }) }),
     desconectarCuenta: (id: number) =>
       llamar<{ estado: string; revocado_en_plataforma: boolean }>(`/admin/cuentas/${id}/desconectar`, { method: "POST" }),
+    gastos: (mes: string) => llamar<GastosMes>(`/admin/gastos?mes=${mes}`),
+    gastosActualizarApify: () => llamar<{ leidas: number; fallidas: number }>("/admin/gastos/apify", { method: "POST" }),
+    gastosCrearServicio: (cuerpo: { nombre: string; costo_mensual_usd: number; desde: string }) =>
+      llamar<{ id: number }>("/admin/gastos/servicios", { method: "POST", body: JSON.stringify(cuerpo) }),
+    gastosBajaServicio: (id: number) => llamar<{ estado: string }>(`/admin/gastos/servicios/${id}/baja`, { method: "POST" }),
+    gastosEliminarServicio: (id: number) => llamar<{ estado: string }>(`/admin/gastos/servicios/${id}`, { method: "DELETE" }),
     genoma: () => llamar<{ marcas: MarcaGenoma[]; meta_revision: number }>("/admin/genoma"),
     genomaConfigurar: (id: number, cuerpo: { activo?: boolean; visible_cliente?: boolean }) =>
       llamar<{ estado: string }>(`/admin/genoma/${id}`, { method: "PUT", body: JSON.stringify(cuerpo) }),

@@ -256,3 +256,11 @@ export interface RevisionGenoma {
   siguiente: { id: number; caption: string | null; permalink: string | null; tipo: string | null; plataforma: string; publicado_en: string; thumbnail_url: string | null } | null;
   revisadas: number; meta: number; acuerdos: Partial<Record<keyof EtiquetasGenoma, number>>; acuerdo_minimo: number;
 }
+
+export interface GastoCliente { id: number | null; nombre: string; activo: boolean; ia: number; llamadas_ia: number; ia_sin_costo: number; apify: number; fijos: number; total: number }
+export interface ServicioFijo { id: number; nombre: string; costo_mensual_usd: number; desde: string; hasta: string | null }
+export interface GastosMes {
+  clientes: GastoCliente[]; servicios: ServicioFijo[]; totales: { ia: number; apify: number; fijos: number; total: number };
+  ia_por_tarea: Array<{ tarea: string; modelo: string; llamadas: number; tokens_entrada: number; tokens_salida: number; costo: number | null }>;
+  modelos: Record<string, string>; apify_configurado: boolean;
+}
