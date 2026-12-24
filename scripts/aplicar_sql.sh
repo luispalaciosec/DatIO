@@ -22,6 +22,7 @@ EXCLUIR=(
   003_storage_marcas.sql
   011_endurecer_acceso.sql
   016_storage_marcas_sin_svg.sql
+  018_es_equipo_privado.sql
 )
 
 # Orden de los seeds: métricas primero; la plantilla base antes que sus extensiones;

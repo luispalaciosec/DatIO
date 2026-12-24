@@ -141,6 +141,43 @@ async def test_correr_alertas_detecta_y_no_duplica(pool, cliente_a) -> None:  # 
 
 
 @requiere_db
+async def test_anomalia_se_cierra_solo_si_la_metrica_volvio_a_lo_normal(pool, cliente_a) -> None:  # type: ignore[no-untyped-def]
+    cuenta = cliente_a.cuenta.id
+    hoy = date(2026, 9, 9)
+    ayer = hoy - timedelta(days=1)
+    # sesiones: normal ayer. conversiones_web: sin dato de ayer, no se sabe.
+    sesiones = _serie(ayer - timedelta(days=59), 60)
+    web = {f: v for f, v in sesiones.items() if f < ayer}
+    for codigo, serie in (("sesiones", sesiones), ("conversiones_web", web)):
+        await pool.executemany(
+            "INSERT INTO fct_metrica_diaria "
+            "(cuenta_id, fecha, metrica_codigo, valor, fecha_snapshot, estado) "
+            "VALUES ($1, $2, $3, $4, $5, 'consolidado')",
+            [(cuenta, f, codigo, v, hoy) for f, v in serie.items()],
+        )
+    repo = RepositorioAlertas(pool)
+
+    async def abrir(clave: str, dias: int) -> int:
+        i = await repo.crear(cuenta, "anomalia", "alta", clave, {"clave": clave})
+        await pool.execute(
+            "UPDATE alertas SET creada_en = now() - make_interval(days => $2) WHERE id = $1",
+            i,
+            dias,
+        )
+        return i
+
+    normal, reciente = await abrir("sesiones", 4), await abrir("sesiones", 1)
+    sin_dato = await abrir("conversiones_web", 4)
+    await correr_alertas(repo, hoy)
+    filas = await pool.fetch(
+        "SELECT id, resuelta FROM alertas WHERE id = ANY($1::bigint[])",
+        [normal, reciente, sin_dato],
+    )
+    estado = {f["id"]: f["resuelta"] for f in filas}
+    assert estado == {normal: True, reciente: False, sin_dato: False}
+
+
+@requiere_db
 async def test_radar_atrasado_genera_alerta_operativa(pool, cliente_a) -> None:  # type: ignore[no-untyped-def]
     """Un cliente con competidores y sin snapshot reciente debe avisar: el radar no corre."""
     kid = await pool.fetchval(

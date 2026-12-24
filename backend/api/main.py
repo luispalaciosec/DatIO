@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from api.admin.router import router as router_admin
 from api.admin.router_conectar import router as router_conectar
@@ -12,6 +13,7 @@ from api.admin.router_datos import router as router_datos
 from api.admin.router_puente import router as router_puente
 from api.admin.router_reporte import router as router_reporte
 from api.auth.router import router as router_auth
+from api.avisos_fallo import AvisadorFallos
 from api.config import Configuracion, obtener_config
 from api.consulta.cache import CacheConsulta
 from api.consulta.router import router as router_consulta
@@ -25,11 +27,13 @@ from api.seguridad import CabecerasSeguridad, LimitePeticiones
 def crear_app(config: Configuracion | None = None) -> FastAPI:
     cfg = config or obtener_config()
     iniciar_sentry(cfg, "api")
+    avisador = AvisadorFallos(cfg)
 
     @asynccontextmanager
     async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
         app.state.config = cfg
         app.state.pool = await crear_pool(cfg.database_url)
+        await avisador.cargar_destinatarios(app.state.pool)
         app.state.cache = CacheConsulta(ttl_seg=cfg.cache_ttl_seg)
         try:
             yield
@@ -37,6 +41,7 @@ def crear_app(config: Configuracion | None = None) -> FastAPI:
             await app.state.pool.close()
 
     app = FastAPI(title="DatIO", version="0.1.0", lifespan=ciclo_de_vida)
+    app.state.avisador = avisador
     app.include_router(router_auth)
     app.include_router(router_etl)
     app.include_router(router_consulta)
@@ -56,6 +61,13 @@ def crear_app(config: Configuracion | None = None) -> FastAPI:
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["Authorization", "Content-Type", "X-Cron-Secret"],
     )
+
+    @app.exception_handler(Exception)
+    async def error_no_controlado(request: Request, error: Exception) -> JSONResponse:
+        # Solo la plantilla de la ruta: los valores reales pueden traer datos o tokens.
+        ruta = getattr(request.scope.get("route"), "path", "ruta desconocida")
+        avisador.programar("la API", f"{request.method} {ruta}", error)
+        return JSONResponse({"detail": "Error interno"}, status_code=500)
 
     @app.get("/health")
     async def health(request: Request) -> dict[str, str]:

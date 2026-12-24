@@ -17,7 +17,8 @@ from datetime import date
 from api.alertas.correo import enviar_resumen
 from api.alertas.repositorio import RepositorioAlertas
 from api.alertas.servicio import ResumenAlertas, correr_alertas
-from api.config import obtener_config
+from api.avisos_fallo import AvisadorFallos
+from api.config import Configuracion, obtener_config
 from api.db import crear_pool
 from api.etl.conector_base import hoy_en
 from api.etl.mantenimiento import mantenimiento
@@ -93,6 +94,21 @@ async def ejecutar(
         await pool.close()
 
 
+async def avisar_caida(config: Configuracion, error: Exception) -> None:
+    """El cron se cayó antes de terminar: sin esto, ese día tampoco llegarían las alertas."""
+    avisador = AvisadorFallos(config)
+    try:
+        pool = await crear_pool(config.database_url)
+    except Exception:
+        logging.getLogger(__name__).warning("sin base para leer destinatarios del aviso")
+    else:
+        try:
+            await avisador.cargar_destinatarios(pool)
+        finally:
+            await pool.close()
+    await avisador.avisar("la captura diaria", "cron", error)
+
+
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     iniciar_sentry(obtener_config(), "cron")
@@ -108,17 +124,21 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    resumen, radar, alertas, puente = asyncio.run(
-        ejecutar(
-            args.plataforma,
-            args.hasta,
-            not args.sin_radar,
-            args.forzar_radar,
-            args.live,
-            not args.sin_alertas,
-            args.forzar_riesgo,
+    try:
+        resumen, radar, alertas, puente = asyncio.run(
+            ejecutar(
+                args.plataforma,
+                args.hasta,
+                not args.sin_radar,
+                args.forzar_radar,
+                args.live,
+                not args.sin_alertas,
+                args.forzar_riesgo,
+            )
         )
-    )
+    except Exception as e:
+        asyncio.run(avisar_caida(obtener_config(), e))
+        raise
     for r in resumen.resultados:
         print(
             f"{r.conector:10s} cuenta={r.cuenta_id} {r.desde}→{r.hasta} "

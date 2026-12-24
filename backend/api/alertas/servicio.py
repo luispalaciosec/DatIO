@@ -18,6 +18,8 @@ DIAS_RADAR_ATRASADO = 10
 DIAS_DATOS_ATRASADOS = 4
 # Una anomalía o una oportunidad deja de ser accionable pasado este plazo: se cierra sola.
 DIAS_VIGENCIA_ANOMALIA = 14
+# Si la métrica ya volvió a lo normal, basta con dejarla visible unos días.
+DIAS_MINIMOS_VISIBLE = 3
 NOMBRES_RED = {
     "meta_ig": "Instagram",
     "meta_fb": "Facebook",
@@ -96,6 +98,7 @@ async def correr_alertas(repo: RepositorioAlertas, hoy: date) -> ResumenAlertas:
     }
 
     vigentes: set[tuple[int | None, str]] = set()
+    normalizadas: set[tuple[int, str]] = set()
 
     async def emitir(
         cuenta: dict[str, Any],
@@ -148,6 +151,8 @@ async def correr_alertas(repo: RepositorioAlertas, hoy: date) -> ResumenAlertas:
                 agregacion = agregaciones.get(codigo, "suma")
                 a = detectar(serie, ayer, agregacion)
                 if a is None:
+                    if ayer in serie:  # sin dato de ayer no se sabe si volvió a lo normal
+                        normalizadas.add((cuenta["id"], codigo))
                     continue
                 titulo = f"{cuenta['cliente']} · {red}: {describir_anomalia(a, codigo, agregacion)}"
                 await emitir(
@@ -249,5 +254,6 @@ async def correr_alertas(repo: RepositorioAlertas, hoy: date) -> ResumenAlertas:
             },
         )
     resumen.cerradas = await repo.cerrar_operativas_no_vigentes(vigentes)
+    resumen.cerradas += await repo.cerrar_anomalias_normalizadas(normalizadas, DIAS_MINIMOS_VISIBLE)
     resumen.cerradas += await repo.cerrar_anomalias_vencidas(DIAS_VIGENCIA_ANOMALIA)
     return resumen

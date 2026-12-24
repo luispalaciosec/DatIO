@@ -157,6 +157,25 @@ class RepositorioAlertas:
             )
         return len(cerrar)
 
+    async def cerrar_anomalias_normalizadas(
+        self, normalizadas: set[tuple[int, str]], dias: int
+    ) -> int:
+        """Resuelve anomalías y oportunidades con N días o más cuya métrica ya es normal."""
+        if not normalizadas:
+            return 0
+        pares = sorted(normalizadas)
+        estado = await self._pool.execute(
+            "UPDATE alertas a SET resuelta = TRUE "
+            "FROM unnest($1::bigint[], $2::text[]) AS n(cuenta_id, clave) "
+            "WHERE NOT a.resuelta AND a.tipo IN ('anomalia', 'oportunidad') "
+            "AND a.cuenta_id = n.cuenta_id AND a.detalle->>'clave' = n.clave "
+            "AND a.creada_en <= now() - make_interval(days => $3)",
+            [c for c, _ in pares],
+            [k for _, k in pares],
+            dias,
+        )
+        return int(estado.split()[-1])
+
     async def cerrar_anomalias_vencidas(self, dias: int) -> int:
         """Resuelve anomalías y oportunidades abiertas creadas hace más de N días."""
         estado = await self._pool.execute(
