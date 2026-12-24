@@ -362,6 +362,10 @@ class RepositorioAdmin:
             if fila is None:
                 raise LookupError("Conexión no encontrada o ya activada")
             for a in elegidos:
+                cuenta_id = await self._recuperar_cuenta_tiktok(con, fila, a, clave)
+                if cuenta_id is not None:
+                    ids.append(cuenta_id)
+                    continue
                 cuenta_id = await con.fetchval(
                     """
                     INSERT INTO cuentas_conectadas
@@ -395,6 +399,49 @@ class RepositorioAdmin:
                 conexion_id,
             )
         return ids
+
+    @staticmethod
+    async def _recuperar_cuenta_tiktok(
+        con: "asyncpg.Connection[Any] | asyncpg.pool.PoolConnectionProxy[Any]",
+        fila: asyncpg.Record,
+        activo: dict[str, Any],
+        clave: str,
+    ) -> int | None:
+        """TikTok entrega un open_id distinto por cada client key: al pasar de sandbox a
+        producción la misma cuenta llega con otro id_externo. Si la marca ya tiene una cuenta
+        de TikTok con el mismo @usuario (activa o desconectada), se le cambia el id_externo y
+        se renueva el token en lugar de crear una cuenta nueva sin histórico."""
+        username = (activo.get("extra") or {}).get("username")
+        if activo.get("plataforma") != "tiktok" or not username:
+            return None
+        ya_existe = await con.fetchval(
+            "SELECT 1 FROM cuentas_conectadas WHERE plataforma = 'tiktok' AND id_externo = $1",
+            activo["id_externo"],
+        )
+        if ya_existe:
+            return None  # el upsert normal la renueva (o la rechaza si es de otro cliente)
+        cuenta_id = await con.fetchval(
+            """
+            UPDATE cuentas_conectadas
+               SET id_externo = $3, nombre_cuenta = $4,
+                   credencial_cifrada = pgp_sym_encrypt($5, $6),
+                   token_expira_en = $7, activo = TRUE
+             WHERE id = (SELECT id FROM cuentas_conectadas
+                          WHERE cliente_id = $1 AND plataforma = 'tiktok'
+                            AND split_part(nombre_cuenta, ' · ', 1) = '@' || $2
+                          ORDER BY activo DESC, id
+                          LIMIT 1)
+            RETURNING id
+            """,
+            fila["cliente_id"],
+            username,
+            activo["id_externo"],
+            activo.get("nombre"),
+            fila["credencial"],
+            clave,
+            fila["token_expira_en"],
+        )
+        return int(cuenta_id) if cuenta_id is not None else None
 
     # ---- competidores (PT-15) ------------------------------------------------
 

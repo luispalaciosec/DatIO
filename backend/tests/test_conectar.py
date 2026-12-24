@@ -282,6 +282,80 @@ async def test_reconectar_cuenta_del_mismo_cliente_renueva_token(  # B-1, camino
     assert fila["cred"] == f"token-{cliente_a.id}"
 
 
+async def _cuenta_tiktok(pool, cliente_id: int, open_id: str, usuario: str, activo: bool) -> int:  # type: ignore[no-untyped-def]
+    return int(
+        await pool.fetchval(
+            "INSERT INTO cuentas_conectadas (cliente_id, plataforma, id_externo, nombre_cuenta, "
+            "activo) VALUES ($1, 'tiktok', $2, $3, $4) RETURNING id",
+            cliente_id,
+            open_id,
+            f"@{usuario} · Marca",
+            activo,
+        )
+    )
+
+
+async def _activar(http, conexion: int, activo: conectar.Activo, equipo) -> httpx.Response:  # type: ignore[no-untyped-def]
+    return await http.post(
+        f"/admin/conexiones/{conexion}/activar",
+        json={"activos": [{"plataforma": activo.plataforma, "id_externo": activo.id_externo}]},
+        headers=_auth(equipo),
+    )
+
+
+async def test_tiktok_produccion_reutiliza_cuenta_del_sandbox(
+    http, pool, config, usuario_equipo, cliente_a, monkeypatch
+) -> None:  # type: ignore[no-untyped-def]
+    # La cuenta del sandbox quedó desconectada; producción trae otro open_id, mismo @usuario.
+    vieja = await _cuenta_tiktok(pool, cliente_a.id, f"sbx-{cliente_a.id}", "marca_a", False)
+    nueva = conectar.Activo(
+        "tiktok", f"prod-{cliente_a.id}", "@marca_a · Marca", {"username": "marca_a"}
+    )
+    conexion = await _conexion_pendiente(
+        http, config, cliente_a, usuario_equipo, [nueva], monkeypatch
+    )
+    r = await _activar(http, conexion, nueva, usuario_equipo)
+    assert r.status_code == 200 and r.json()["cuentas"] == [vieja]
+    fila = await pool.fetchrow(
+        "SELECT id_externo, activo, pgp_sym_decrypt(credencial_cifrada, $2) AS cred "
+        "FROM cuentas_conectadas WHERE id = $1",
+        vieja,
+        config.clave_cifrado,
+    )
+    assert (fila["id_externo"], fila["activo"]) == (nueva.id_externo, True)
+    assert fila["cred"] == f"token-{cliente_a.id}"
+    assert (
+        await pool.fetchval(
+            "SELECT count(*) FROM cuentas_conectadas "
+            "WHERE cliente_id = $1 AND plataforma = 'tiktok'",
+            cliente_a.id,
+        )
+        == 1
+    )
+
+
+async def test_tiktok_no_reutiliza_otro_usuario_ni_otro_cliente(
+    http, pool, config, usuario_equipo, cliente_a, cliente_b, monkeypatch
+) -> None:  # type: ignore[no-untyped-def]
+    otra_marca = await _cuenta_tiktok(pool, cliente_a.id, f"sbx-a-{cliente_a.id}", "otra", True)
+    ajena = await _cuenta_tiktok(pool, cliente_b.id, f"sbx-b-{cliente_b.id}", "marca_x", False)
+    nueva = conectar.Activo(
+        "tiktok", f"prod-x-{cliente_a.id}", "@marca_x · X", {"username": "marca_x"}
+    )
+    conexion = await _conexion_pendiente(
+        http, config, cliente_a, usuario_equipo, [nueva], monkeypatch
+    )
+    r = await _activar(http, conexion, nueva, usuario_equipo)
+    assert r.status_code == 200
+    (creada,) = r.json()["cuentas"]
+    assert creada not in (otra_marca, ajena)
+    # La cuenta de cliente_b con el mismo @usuario no se tocó
+    assert (
+        await pool.fetchval("SELECT id_externo FROM cuentas_conectadas WHERE id = $1", ajena)
+        == f"sbx-b-{cliente_b.id}"
+    )
+
+
 def test_linkedin_solo_lee() -> None:  # S-3
     """Con rw_organization_admin el código solo hace GET: el cliente del conector no expone
     métodos de escritura y el único POST a LinkedIn es el canje del código OAuth."""

@@ -263,9 +263,13 @@ async def _activos_tiktok(acceso: str) -> list[Activo]:
     if r.status_code >= 400 or not usuario.get("open_id"):
         return [_aviso("Cuenta de TikTok", r)]
     nombre = usuario.get("display_name") or usuario["open_id"]
+    extra: dict[str, Any] = {}
     if usuario.get("username"):
         nombre = f"@{usuario['username']} · {nombre}"
-    return [Activo("tiktok", str(usuario["open_id"]), nombre, {})]
+        # El open_id cambia con cada client key (sandbox → producción); el @usuario no.
+        # Con él la reconexión reutiliza la cuenta existente y conserva su histórico.
+        extra["username"] = str(usuario["username"])
+    return [Activo("tiktok", str(usuario["open_id"]), nombre, extra)]
 
 
 async def _activos_linkedin(config: Configuracion, acceso: str) -> list[Activo]:
