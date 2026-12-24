@@ -19,6 +19,7 @@ from api.consulta.cache import CacheConsulta
 from api.consulta.router import router as router_consulta
 from api.db import crear_pool
 from api.etl.router import router as router_etl
+from api.genoma.router import router as router_genoma
 from api.observabilidad import iniciar_sentry
 from api.pdf.router import router as router_pdf
 from api.seguridad import CabecerasSeguridad, LimitePeticiones
@@ -51,6 +52,7 @@ def crear_app(config: Configuracion | None = None) -> FastAPI:
     app.include_router(router_puente)
     app.include_router(router_datos)
     app.include_router(router_reporte)
+    app.include_router(router_genoma)
     # Orden: el último add_middleware es el más externo. CORS afuera para que las respuestas
     # 429 y las cabeceras también lleven Access-Control-*.
     app.add_middleware(CabecerasSeguridad)

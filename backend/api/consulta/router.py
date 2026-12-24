@@ -16,6 +16,7 @@ from api.deps import (
     obtener_pool,
     usuario_o_render,
 )
+from api.genoma.repositorio import RepositorioGenoma
 from api.resolvedores import REGISTRO, Contexto
 
 router = APIRouter(tags=["consulta"])
@@ -74,6 +75,10 @@ async def resolver_bloque(
     bloque = await repo.bloque_con_overrides(instancia.id, req.bloque_id)
     if bloque is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Bloque no encontrado en este reporte")
+    if bloque.tipo == "genoma" and not await RepositorioGenoma(pool).puede_ver(
+        instancia.cliente_id, usuario.es_equipo
+    ):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Bloque no encontrado en este reporte")
     resolvedor = REGISTRO.get(bloque.tipo)
     if resolvedor is None:
         return {"datos": None, "estado": "consolidado", "meta": {"tipo": bloque.tipo}}
@@ -90,6 +95,7 @@ async def resolver_bloque(
         req.hasta,
         req.comparar,
         request.app.state.config,
+        usuario.es_equipo,
     )
     resultado = await resolvedor(ctx)
     respuesta = {
@@ -103,7 +109,7 @@ async def resolver_bloque(
             **resultado.meta,
         },
     }
-    if cache is not None:
+    if cache is not None and resultado.cacheable:
         cache.guardar(clave, respuesta)
     return respuesta
 
@@ -131,14 +137,18 @@ async def estructura_reporte(
     instancia: Annotated[Instancia, Depends(instancia_autorizada_impresion)],
     usuario: Annotated[UsuarioActual, Depends(usuario_o_render)],
     repo: Annotated[RepositorioConsulta, Depends(_repo)],
+    pool: Annotated[asyncpg.Pool, Depends(obtener_pool)],
 ) -> dict[str, Any]:
     """Tema, páginas y bloques (con overrides) de un reporte. Sin datos: esos van por /consulta."""
     if not usuario.es_render:  # Playwright no es una visita del cliente
         await repo.registrar_visita(instancia.id, usuario.email)
 
+    ve_genoma = await RepositorioGenoma(pool).puede_ver(instancia.cliente_id, usuario.es_equipo)
     paginas = []
     for p in await repo.paginas(instancia.plantilla_id):
         bloques = await repo.bloques_de_pagina(instancia.id, p["id"])
+        if not ve_genoma and any(b.tipo == "genoma" for b in bloques):
+            continue
         cuentas = await repo.cuentas_de_pagina(instancia.cliente_id, p["plataforma"])
         paginas.append(
             {

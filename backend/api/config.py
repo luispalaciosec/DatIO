@@ -8,11 +8,12 @@ from pydantic import AliasChoices, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 MODELOS_LLM_POR_DEFECTO: dict[str, dict[str, Any]] = {
-    # spec/07 §5. Se sobreescribe con LLM_MODELOS (JSON) en el ambiente.
-    "clasificacion": {"proveedor": "gemini", "modelo": "gemini-3.1-flash-lite", "batch": True},
-    "narrativa": {"proveedor": "gemini", "modelo": "gemini-3.7-flash"},
-    "agente": {"proveedor": "deepseek", "modelo": "deepseek-v4-flash"},
-    "narrativa_regulado": {"proveedor": "together_ai", "modelo": "deepseek-v4-pro"},
+    # spec/07 §5, con Anthropic para todo (decisión del 2026-12-23).
+    # Se sobreescribe con LLM_MODELOS (JSON) en el ambiente.
+    "clasificacion": {"proveedor": "anthropic", "modelo": "claude-haiku-5-5"},
+    "narrativa": {"proveedor": "anthropic", "modelo": "claude-sonnet-5-6"},
+    "agente": {"proveedor": "anthropic", "modelo": "claude-sonnet-5-6"},
+    "narrativa_regulado": {"proveedor": "anthropic", "modelo": "claude-sonnet-5-6"},
 }
 
 

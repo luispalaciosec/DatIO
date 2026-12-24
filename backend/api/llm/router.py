@@ -48,6 +48,7 @@ async def completar(
     config: Configuracion,
     repo: RepositorioLLM,
     cliente_id: int | None = None,
+    max_tokens: int | None = None,
 ) -> str:
     sector = await repo.sector_cliente(cliente_id) if cliente_id is not None else None
     cfg = resolver_config(tarea, config, sector)
@@ -56,7 +57,10 @@ async def completar(
 
     inicio = time.perf_counter()
     try:
-        respuesta = await litellm.acompletion(model=cfg.nombre_litellm, messages=mensajes)
+        opciones = {} if max_tokens is None else {"max_tokens": max_tokens}
+        respuesta = await litellm.acompletion(
+            model=cfg.nombre_litellm, messages=mensajes, **opciones
+        )
     except Exception as e:
         await repo.registrar_uso(
             cfg.tarea,

@@ -1,13 +1,13 @@
 # Genoma: qué contenido le funciona a cada marca
 
-Estado: **propuesta, pendiente de aprobación**. Piloto: Banco Amazonas. Base: ficha 2 de `spec/05` y PT-17.
+Estado: **aprobado el 2026-12-23**. Piloto: Banco Amazonas. Base: ficha 2 de `spec/05` y PT-17.
 
 ## Qué recibe el cliente
 
 Una sección nueva en el reporte con tres partes:
 
 1. **Lo que funciona:** hasta 3 hallazgos. Forma del texto (cifras de ejemplo): «En Instagram, los reels
-   con rostro logran 1,8 veces las interacciones de una publicación típica (22 publicaciones)».
+   con rostro coinciden con 1,8 veces las interacciones de las demás de su formato (22 publicaciones)».
 2. **Lo que no funciona:** hasta 2 hallazgos, con el mismo formato.
 3. **Ideas para el próximo mes:** 3 propuestas de contenido basadas solo en esos hallazgos.
 
@@ -72,7 +72,7 @@ en el código. Las publicaciones ya son públicas: no se envían datos de client
 Color dominante, duración del video, Facebook, LinkedIn y combinaciones de varios atributos (con 113
 publicaciones casi ninguna llega a 8).
 
-## Decisiones para Luis
+## Decisiones (aprobadas por Luis el 2026-12-23)
 
 1. **Proveedor:** usar Anthropic en lugar de Gemini, DeepSeek y Together. Recomendado: sí.
 2. **Batch API:** la regla del proyecto pide clasificar por lotes. Con este volumen ahorra centavos y

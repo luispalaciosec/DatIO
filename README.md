@@ -189,7 +189,7 @@ documentadas en el commit. Los seeds son idempotentes y se pueden volver a corre
 | Radar | `APIFY_TOKEN`, `RADAR_DIAS_MINIMOS` |
 | Correo | `RESEND_API_KEY`, `CORREO_REMITENTE`, `ALERTAS_DESTINATARIOS_EXTRA` |
 | CRM PrometIO | `PROMETIO_URL`, `PROMETIO_FRONTEND_URL`, `PROMETIO_SUPABASE_URL`, `PROMETIO_SUPABASE_ANON_KEY`, `PROMETIO_EMAIL`, `PROMETIO_PASSWORD` |
-| LLM | `LLM_MODELOS` (JSON por tarea), `GEMINI_API_KEY`, `DEEPSEEK_API_KEY`, `TOGETHER_AI_API_KEY` |
+| LLM | `LLM_MODELOS` (JSON por tarea), `ANTHROPIC_API_KEY` (única clave necesaria con los modelos por defecto) |
 
 Las credenciales por cuenta (tokens de Meta, refresh tokens de Google, claves de App Store,
 Zoho, HubSpot) nunca van en variables: se cifran con `pgcrypto` en `cuentas_conectadas`.
@@ -216,7 +216,8 @@ Ecuador, Grupo Jerilex, Jerivet). 141 tests.
 | PT-14 Alertas | listo: anomalías (STL simplificada + z-score), operativas (capturas, tokens, sin publicar, datos atrasados, radar detenido), correo diario por Resend |
 | PT-15 Radar | listo: Instagram, Facebook y TikTok vía Apify (semanal), benchmark completo, radar de pauta (Meta Ad Library) |
 | PT-16 Puente CRM | listo: PrometIO y HubSpot, 4 disparadores con ventana de 30 días |
-| PT-17 Genoma, PT-18 WhatsApp | descartados por decisión del cliente |
+| PT-17 Genoma | piloto (diseño 2026-12-23): clasificación nocturna por IA, hallazgos con bootstrap, revisión a mano en `/admin/genoma`; solo lo ve el equipo hasta revisar 30 publicaciones |
+| PT-18 WhatsApp | descartado por decisión del cliente |
 | PT-19 Health score | pendiente (ya se registran visitas al reporte) |
 | PT-20 Forecasting | pendiente por datos: desde ~febrero 2027 con estacionalidad semanal |
 

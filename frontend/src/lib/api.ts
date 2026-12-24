@@ -1,5 +1,5 @@
 import { supabase } from "./supabase";
-import type { EstructuraReporte, ResultadoInvitacion, CatalogoPlataforma, ConsultaDatos, ResultadoDatos, EmpresaCrm, EvaluacionCrm, DisparoCrm,
+import type { EtiquetasGenoma, MarcaGenoma, RevisionGenoma, EstructuraReporte, ResultadoInvitacion, CatalogoPlataforma, ConsultaDatos, ResultadoDatos, EmpresaCrm, EvaluacionCrm, DisparoCrm,
   ActivoConexion, Conexion, Captura, Catalogos, ClienteAdmin, ClienteDetalle, Rango, Reporte, RespuestaConsulta, TemaAdmin, UsuarioAdmin, AlertaAdmin,
 } from "./tipos";
 
@@ -100,6 +100,13 @@ export const api = {
       llamar<{ cuentas: number[] }>(`/admin/conexiones/${id}/activar`, { method: "POST", body: JSON.stringify({ activos }) }),
     desconectarCuenta: (id: number) =>
       llamar<{ estado: string; revocado_en_plataforma: boolean }>(`/admin/cuentas/${id}/desconectar`, { method: "POST" }),
+    genoma: () => llamar<{ marcas: MarcaGenoma[]; meta_revision: number }>("/admin/genoma"),
+    genomaConfigurar: (id: number, cuerpo: { activo?: boolean; visible_cliente?: boolean }) =>
+      llamar<{ estado: string }>(`/admin/genoma/${id}`, { method: "PUT", body: JSON.stringify(cuerpo) }),
+    genomaRevision: (id: number) => llamar<RevisionGenoma>(`/admin/genoma/${id}/revision`),
+    genomaEtiquetar: (id: number, publicacion_id: number, cuerpo: EtiquetasGenoma) =>
+      llamar<{ ia: EtiquetasGenoma | null }>(`/admin/genoma/${id}/publicaciones/${publicacion_id}`, { method: "PUT", body: JSON.stringify(cuerpo) }),
+    genomaRecalcular: (id: number) => llamar<{ estado: string }>(`/admin/genoma/${id}/recalcular`, { method: "POST" }),
     capturas: (limite = 50) => llamar<Captura[]>(`/admin/capturas?limite=${limite}`),
     guardarCrm: (cliente_id: number, cuerpo: { proveedor: string | null; empresa_ref: string | null; contacto_ref: string | null; config?: Record<string, unknown>; credencial?: string }) =>
       llamar<{ estado: string }>(`/admin/clientes/${cliente_id}/crm`, { method: "PUT", body: JSON.stringify(cuerpo) }),

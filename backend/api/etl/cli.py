@@ -25,6 +25,7 @@ from api.etl.mantenimiento import mantenimiento
 from api.etl.radar import ResumenRadar, correr_radar
 from api.etl.repositorio import RepositorioETL
 from api.etl.runner import ResumenCorrida, correr_todos
+from api.genoma.servicio import correr_genoma
 from api.observabilidad import iniciar_sentry
 from api.prediccion.evaluacion import evaluar_proyecciones
 from api.puente.disparadores import ResumenPuente, correr_puente
@@ -82,6 +83,9 @@ async def ejecutar(
             evaluadas = await evaluar_proyecciones(pool, hoy)
             if evaluadas:
                 logging.getLogger(__name__).info("proyecciones evaluadas: %s", evaluadas)
+            # Antes de los mensuales: el PDF del día 1 ya debe llevar el informe nuevo.
+            for g in await correr_genoma(pool, config, hoy):
+                logging.getLogger(__name__).info("genoma: %s", g)
             for envio in await enviar_mensuales(pool, config, hoy):
                 logging.getLogger(__name__).info(
                     "reporte mensual %s: %s %s", envio.cliente, envio.estado, envio.error or ""

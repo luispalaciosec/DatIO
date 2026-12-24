@@ -19,6 +19,7 @@ class Contexto:
     hasta: date
     comparar: str | None
     app: Configuracion | None = None  # configuración de la app (LLM, etc.); None en tests
+    es_equipo: bool = False
 
 
 @dataclass
@@ -26,6 +27,7 @@ class Resultado:
     datos: Any
     estado: str = "consolidado"  # 'consolidado' | 'provisional'
     meta: dict[str, Any] = field(default_factory=dict)
+    cacheable: bool = True  # False si la respuesta depende de quién pregunta
 
 
 Resolvedor = Callable[[Contexto], Awaitable[Resultado]]
@@ -60,6 +62,7 @@ from api.resolvedores import (  # noqa: E402, F401 — registra los resolvedores
     benchmark_tabla,
     dimensiones,
     distribucion_geo,
+    genoma,
     kpi_fila,
     narrativa,
     pacing_mes,

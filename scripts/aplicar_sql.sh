@@ -36,6 +36,7 @@ SEEDS=(
   plantilla_radar_pauta.sql
   plantilla_apps_crm.sql
   plantilla_zoho_negocio.sql
+  plantilla_genoma.sql
   plantilla_narrativa.sql
 )
 

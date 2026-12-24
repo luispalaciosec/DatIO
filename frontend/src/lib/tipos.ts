@@ -246,3 +246,13 @@ export interface PaginaEditor { id: number; plataforma: string | null; slug: str
 export interface EnvioReporte { periodo: string; destinatarios: string[]; automatico: boolean; estado: string; error: string | null; enviado_en: string }
 export interface EstructuraReporte { instancia_id: number; slug: string; paginas: PaginaEditor[]; envios: EnvioReporte[] }
 export interface ResultadoInvitacion { url: string; resultados: Array<{ email: string; estado: string; detalle: string | null }> }
+
+export interface PublicacionGenoma { id: number; permalink: string | null; tipo: string | null; publicado_en: string; caption: string | null; interacciones: number | null }
+export interface HallazgoGenoma { plataforma: string; direccion: "funciona" | "no_funciona"; estado: "indicio" | "patron"; texto: string; publicaciones: PublicacionGenoma[] }
+export interface InformeGenoma { mes: string; ideas: string[]; fuente: "ia" | "reglas"; con_revision: boolean; analizadas: number; generado_en: string; hallazgos: HallazgoGenoma[] }
+export interface EtiquetasGenoma { tema: string; tono: string; tiene_rostro: boolean; tiene_texto_img: boolean; tipo_cta: string }
+export interface MarcaGenoma { id: number; nombre: string; activo: boolean; visible_cliente: boolean; publicaciones: number; clasificadas: number; revisadas: number; informe_en: string | null }
+export interface RevisionGenoma {
+  siguiente: { id: number; caption: string | null; permalink: string | null; tipo: string | null; plataforma: string; publicado_en: string; thumbnail_url: string | null } | null;
+  revisadas: number; meta: number; acuerdos: Partial<Record<keyof EtiquetasGenoma, number>>; acuerdo_minimo: number;
+}

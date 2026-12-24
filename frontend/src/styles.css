@@ -481,3 +481,54 @@ table.tarjeta strong { font-weight: 500; color: var(--color-secundario); }
 .boton-peligro { align-self: flex-start; padding: 9px 16px; border-radius: 999px; border: 0; background: var(--rojo); color: #fff; font: inherit; font-size: 13px; cursor: pointer; }
 .boton-peligro:disabled { opacity: .45; cursor: not-allowed; }
 .acciones-cuenta { display: flex; gap: 8px; justify-content: flex-end; }
+/* Genoma de contenido: informe */
+.genoma { display: flex; flex-direction: column; gap: 28px; }
+.genoma-contexto { margin: 0; max-width: 70ch; font-size: 14px; line-height: 1.6; color: var(--gris-700); }
+.genoma-preliminar { margin: -12px 0 0; align-self: flex-start; padding: 10px 14px; border-radius: var(--radio-sm); background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; font-size: 13px; }
+.genoma h3 { margin: 0 0 12px; font-size: 26px; font-weight: 300; }
+.genoma ul { list-style: none; margin: 0; padding: 0; }
+.genoma-hallazgos { background: #fff; border-radius: var(--radio); box-shadow: var(--sombra); }
+.genoma-hallazgos > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 20px; padding: 18px 24px; break-inside: avoid; }
+.genoma-hallazgos > li + li { border-top: 1px solid var(--gris-200); }
+.genoma-hallazgos p { margin: 0; max-width: 68ch; font-size: 16px; line-height: 1.5; }
+.genoma-estado { align-self: start; padding: 4px 12px; border-radius: 999px; background: color-mix(in srgb, var(--color-primario) 10%, #fff); font-size: 12px; color: var(--gris-700); }
+.genoma-hallazgos details { grid-column: 1 / -1; font-size: 13px; }
+.genoma-hallazgos summary { width: fit-content; padding: 4px 0; cursor: pointer; color: var(--gris-700); }
+.genoma-hallazgos details li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 8px 0; border-top: 1px solid var(--gris-100); overflow-wrap: anywhere; }
+.genoma-hallazgos details a { color: inherit; text-underline-offset: 3px; }
+.genoma .genoma-ideas { list-style: disc; padding-left: 20px; max-width: 68ch; font-size: 15px; line-height: 1.6; }
+.genoma-ideas li + li { margin-top: 8px; }
+.genoma summary:focus-visible, .genoma a:focus-visible, .genoma-revision :focus-visible, .genoma-preguntas label:has(:focus-visible) { outline: 2px solid var(--color-secundario); outline-offset: 3px; }
+.genoma-revision .genoma-preguntas input:focus-visible { outline: none; }
+@media print { .genoma-hallazgos details { display: none; } }
+/* Genoma: administración */
+.genoma-acciones { white-space: nowrap; }
+.genoma-acciones button + button { margin-left: 8px; }
+.genoma-acciones [aria-pressed="true"] { border-color: var(--color-secundario); }
+.genoma-revision { margin-top: 36px; }
+.genoma-revision h2 { margin: 0 0 6px; font-size: 28px; font-weight: 300; }
+.genoma-revision h2:focus { outline: none; }
+.genoma-revision h2:focus { scroll-margin-top: 24px; }
+.genoma-aviso { min-height: 20px; margin: 10px 0; font-size: 13px; color: #166534; }
+.genoma-avance { margin: 12px 0 0; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.genoma-completa { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-top: 14px; font-size: 14px; line-height: 1.5; }
+.genoma-completa p { margin: 0; max-width: 62ch; }
+.genoma-columnas { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
+.genoma-ficha { display: grid; grid-template-columns: minmax(200px, 300px) minmax(0, 1fr); gap: 28px; }
+.genoma-ficha figure { margin: 0; font-size: 13px; line-height: 1.5; }
+.genoma-ficha figure img { display: block; width: 100%; max-height: 420px; object-fit: contain; border-radius: var(--radio-sm); background: var(--gris-100); margin-bottom: 12px; }
+.genoma-ficha figcaption p { margin: 6px 0; max-height: 9em; overflow-y: auto; white-space: pre-line; overflow-wrap: anywhere; }
+.genoma-ficha figcaption a { color: inherit; text-underline-offset: 3px; }
+.genoma-preguntas { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
+.genoma-preguntas fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.genoma-preguntas legend { padding: 0 0 8px; font-size: 14px; font-weight: 500; }
+.genoma-preguntas legend span { margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--gris-500); }
+.genoma-preguntas label { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--gris-300); background: #fff; font-size: 13px; cursor: pointer; }
+.genoma-preguntas label:hover { border-color: var(--gris-500); }
+.genoma-preguntas label:has(:checked) { border-color: var(--color-secundario); background: var(--gris-100); }
+.genoma-preguntas input, .admin-cuerpo .publicaciones input[type="checkbox"] { accent-color: var(--color-secundario); }
+.genoma-acuerdo dl { margin: 14px 0 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+.genoma-acuerdo dl div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--gris-200); }
+.genoma-acuerdo dd { margin: 0; text-align: right; }
+@media (max-width: 1100px) { .genoma-columnas { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) { .genoma-ficha { grid-template-columns: minmax(0, 1fr); } .genoma-hallazgos > li { padding: 16px; grid-template-columns: minmax(0, 1fr); } .genoma-estado { justify-self: start; } }

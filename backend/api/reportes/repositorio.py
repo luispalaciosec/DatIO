@@ -98,11 +98,13 @@ class RepositorioReportes:
                    COALESCE(o.config_merge, '{}'::jsonb) AS merge,
                    (SELECT count(*) FROM cuentas_conectadas c
                      WHERE c.cliente_id = $3 AND c.activo
-                       AND c.plataforma = p.plataforma) AS cuentas
+                       AND (p.plataforma IS NULL OR c.plataforma = p.plataforma)) AS cuentas
             FROM   reporte_paginas p
             JOIN   reporte_bloques b ON b.pagina_id = p.id
             LEFT   JOIN reporte_overrides o ON o.bloque_id = b.id AND o.instancia_id = $1
             WHERE  p.plantilla_id = $2
+              AND  (b.tipo <> 'genoma' OR EXISTS (SELECT 1 FROM genoma_marcas g
+                                                  WHERE g.cliente_id = $3 AND g.activo))
             ORDER  BY p.orden, b.orden
             """,
             instancia_id,
