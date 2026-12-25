@@ -272,3 +272,17 @@ export interface GastosMes {
   ia_por_tarea: Array<{ tarea: string; modelo: string; llamadas: number; tokens_entrada: number; tokens_salida: number; costo: number | null }>;
   modelos: Record<string, string>; apify_configurado: boolean;
 }
+
+export type Sentimiento = "positivo" | "neutro" | "negativo";
+export type TemaComentario = "queja" | "pregunta" | "elogio" | "spam" | "otro";
+export interface EtiquetasComentario { sentimiento: Sentimiento; tema: TemaComentario; requiere_respuesta: boolean }
+export interface FichaComentario { id: number; texto: string; publicado_en: string; plataforma: string; permalink: string | null; publicacion: string | null }
+export type ComentarioPendiente = FichaComentario & EtiquetasComentario;
+export interface MarcaComentarios { id: number; nombre: string; activo: boolean; visible_cliente: boolean; comentarios: number; clasificados: number; revisados: number; pendientes: number }
+export interface RevisionComentarios { siguiente: FichaComentario | null; revisados: number; meta: number; acuerdos: Partial<Record<keyof EtiquetasComentario, number>>; acuerdo_minimo: number }
+export interface InformeComentarios {
+  total: number; minimo: number; spam: number;
+  sentimientos: Array<{ sentimiento: Sentimiento; n: number; porcentaje: number }>;
+  temas: Array<{ tema: TemaComentario; n: number }>;
+  ejemplos: Array<{ sentimiento: Sentimiento; texto: string; publicado_en: string; permalink: string | null }>;
+}

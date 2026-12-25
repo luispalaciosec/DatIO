@@ -4,6 +4,7 @@
   nuevo; cuando el valor no cambió, la copia no aporta auditoría. Se conservan el primer
   snapshot, el último y cada cambio de valor. v_metrica_actual no se ve afectada.
 - Caducar conexiones OAuth pendientes de más de 7 días (el token nunca se usó).
+- Borrar comentarios de más de 13 meses y su raw de más de 35 días (texto de terceros).
 """
 
 from dataclasses import dataclass
@@ -16,6 +17,7 @@ class ResumenMantenimiento:
     snapshots_borrados: int = 0
     dimensiones_borradas: int = 0
     conexiones_caducadas: int = 0
+    comentarios_vencidos: int = 0
 
 
 def _n(resultado: str) -> int:
@@ -67,8 +69,21 @@ async def caducar_conexiones(pool: asyncpg.Pool, dias: int = 7) -> int:
     return _n(r)
 
 
+async def borrar_comentarios_vencidos(pool: asyncpg.Pool) -> int:
+    await pool.execute(
+        "DELETE FROM raw_payloads WHERE endpoint = 'comentarios' "
+        "AND capturado_en < now() - interval '35 days'"
+    )
+    return _n(
+        await pool.execute(
+            "DELETE FROM comentarios WHERE publicado_en < now() - interval '13 months'"
+        )
+    )
+
+
 async def mantenimiento(pool: asyncpg.Pool) -> ResumenMantenimiento:
     resumen = ResumenMantenimiento()
     resumen.snapshots_borrados, resumen.dimensiones_borradas = await compactar_snapshots(pool)
     resumen.conexiones_caducadas = await caducar_conexiones(pool)
+    resumen.comentarios_vencidos = await borrar_comentarios_vencidos(pool)
     return resumen

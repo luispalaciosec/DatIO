@@ -1,5 +1,5 @@
 import { supabase } from "./supabase";
-import type { MetasDeCliente, GastosMes, EtiquetasGenoma, MarcaGenoma, RevisionGenoma, EstructuraReporte, ResultadoInvitacion, CatalogoPlataforma, ConsultaDatos, ResultadoDatos, EmpresaCrm, EvaluacionCrm, DisparoCrm,
+import type { ComentarioPendiente, EtiquetasComentario, MarcaComentarios, RevisionComentarios, MetasDeCliente, GastosMes, EtiquetasGenoma, MarcaGenoma, RevisionGenoma, EstructuraReporte, ResultadoInvitacion, CatalogoPlataforma, ConsultaDatos, ResultadoDatos, EmpresaCrm, EvaluacionCrm, DisparoCrm,
   ActivoConexion, Conexion, Captura, Catalogos, ClienteAdmin, ClienteDetalle, Rango, Reporte, RespuestaConsulta, TemaAdmin, UsuarioAdmin, AlertaAdmin,
 } from "./tipos";
 
@@ -112,6 +112,15 @@ export const api = {
     metaCambiar: (id: number, meta: number, valor: number) =>
       llamar<{ estado: string }>(`/admin/clientes/${id}/metas/${meta}`, { method: "PUT", body: JSON.stringify({ valor }) }),
     metaEliminar: (id: number, meta: number) => llamar<{ estado: string }>(`/admin/clientes/${id}/metas/${meta}`, { method: "DELETE" }),
+    comentarios: () => llamar<{ marcas: MarcaComentarios[]; meta_revision: number }>("/admin/comentarios"),
+    comentariosConfigurar: (id: number, cuerpo: { activo?: boolean; visible_cliente?: boolean }) =>
+      llamar<{ estado: string }>(`/admin/comentarios/${id}`, { method: "PUT", body: JSON.stringify(cuerpo) }),
+    comentariosPendientes: (id: number) => llamar<{ total: number; comentarios: ComentarioPendiente[] }>(`/admin/comentarios/${id}/pendientes`),
+    comentariosAtender: (id: number, comentario: number, atendido: boolean) =>
+      llamar<{ estado: string }>(`/admin/comentarios/${id}/${comentario}/atendido`, { method: "PUT", body: JSON.stringify({ atendido }) }),
+    comentariosRevision: (id: number) => llamar<RevisionComentarios>(`/admin/comentarios/${id}/revision`),
+    comentariosEtiquetar: (id: number, comentario: number, cuerpo: EtiquetasComentario, ciega: boolean) =>
+      llamar<{ ia: EtiquetasComentario | null }>(`/admin/comentarios/${id}/${comentario}/etiquetas?ciega=${ciega}`, { method: "PUT", body: JSON.stringify(cuerpo) }),
     genoma: () => llamar<{ marcas: MarcaGenoma[]; meta_revision: number }>("/admin/genoma"),
     genomaConfigurar: (id: number, cuerpo: { activo?: boolean; visible_cliente?: boolean }) =>
       llamar<{ estado: string }>(`/admin/genoma/${id}`, { method: "PUT", body: JSON.stringify(cuerpo) }),

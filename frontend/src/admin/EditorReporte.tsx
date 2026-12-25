@@ -9,7 +9,7 @@ export const RED: Record<string, string> = {
   "": "Todas las redes",
 };
 const TIPO: Record<string, string> = {
-  hero_banner: "Banner", titulo_seccion: "Título de sección", separador: "Separador", narrativa: "Resumen narrado", genoma: "Genoma de contenido", metas: "Metas del mes",
+  hero_banner: "Banner", titulo_seccion: "Título de sección", separador: "Separador", narrativa: "Resumen narrado", genoma: "Genoma de contenido", metas: "Metas del mes", comentarios: "Comentarios",
   kpi_fila: "Fila de KPIs", serie_temporal: "Evolutivo", pacing_mes: "Pacing del mes", tabla_publicaciones: "Tabla de publicaciones",
   top_publicaciones: "Mejores publicaciones", distribucion: "Distribución", demografia: "Demografía", tabla_ranking: "Ranking",
   rendimiento_formato: "Rendimiento por formato", mejor_dia: "Mejor día", benchmark_grid: "Tarjetas de competencia",

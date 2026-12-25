@@ -218,6 +218,7 @@ Ecuador, Grupo Jerilex, Jerivet). 141 tests.
 | PT-16 Puente CRM | listo: PrometIO y HubSpot, 4 disparadores con ventana de 30 días |
 | PT-17 Genoma | piloto (diseño 2026-12-23): clasificación nocturna por IA, hallazgos con bootstrap, revisión a mano en `/admin/genoma`; solo lo ve el equipo hasta revisar 30 publicaciones |
 | Metas mensuales | listo (diseño 2026-12-24): meta por red y métrica en la ficha del cliente, estado en el reporte y avisos al equipo (`api/metas/`); por campaña, cuando haya pauta activa |
+| Sentimiento de comentarios | piloto (diseño 2026-12-25): Facebook e Instagram, captura sin autor, clasificación por IA, pendientes y revisión en `/admin/comentarios`; el cliente lo ve tras 50 revisados y 80 % de acuerdo |
 | PT-18 WhatsApp | descartado por decisión del cliente |
 | PT-19 Health score | pendiente (ya se registran visitas al reporte) |
 | PT-20 Forecasting | pendiente por datos: desde ~febrero 2027 con estacionalidad semanal |

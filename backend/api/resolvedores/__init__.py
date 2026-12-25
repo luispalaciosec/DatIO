@@ -60,6 +60,7 @@ from api.resolvedores import (  # noqa: E402, F401 — registra los resolvedores
     benchmark_publicaciones,
     benchmark_serie,
     benchmark_tabla,
+    comentarios,
     dimensiones,
     distribucion_geo,
     genoma,

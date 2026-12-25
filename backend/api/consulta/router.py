@@ -7,6 +7,7 @@ import asyncpg
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel
 
+from api.comentarios.repositorio import RepositorioComentarios
 from api.consulta.cache import CacheConsulta
 from api.consulta.repositorio import Instancia, RepositorioConsulta
 from api.deps import (
@@ -80,6 +81,10 @@ async def resolver_bloque(
         instancia.cliente_id, usuario.es_equipo
     ):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Bloque no encontrado en este reporte")
+    if bloque.tipo == "comentarios" and not await RepositorioComentarios(pool).puede_ver(
+        instancia.cliente_id, usuario.es_equipo
+    ):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Bloque no encontrado en este reporte")
     resolvedor = REGISTRO.get(bloque.tipo)
     if resolvedor is None:
         return {"datos": None, "estado": "consolidado", "meta": {"tipo": bloque.tipo}}
@@ -145,6 +150,9 @@ async def estructura_reporte(
         await repo.registrar_visita(instancia.id, usuario.email)
 
     ve_genoma = await RepositorioGenoma(pool).puede_ver(instancia.cliente_id, usuario.es_equipo)
+    ve_comentarios = await RepositorioComentarios(pool).puede_ver(
+        instancia.cliente_id, usuario.es_equipo
+    )
     redes_con_meta = await RepositorioMetas(pool).redes_con_meta(instancia.cliente_id)
     paginas = []
     for p in await repo.paginas(instancia.plantilla_id):
@@ -165,7 +173,9 @@ async def estructura_reporte(
                         "config": b.config,
                     }
                     for b in bloques
-                    if not b.oculto and (b.tipo != "metas" or p["plataforma"] in redes_con_meta)
+                    if not b.oculto
+                    and (b.tipo != "metas" or p["plataforma"] in redes_con_meta)
+                    and (b.tipo != "comentarios" or ve_comentarios)
                 ],
             }
         )

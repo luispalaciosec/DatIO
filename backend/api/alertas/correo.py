@@ -18,6 +18,7 @@ NOMBRE_TIPO = {
     "operativa": "Operativa",
     "comercial": "CRM",
     "meta": "Meta",
+    "comentarios": "Comentarios",
 }
 
 

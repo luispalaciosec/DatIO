@@ -18,6 +18,7 @@ from api.alertas.correo import enviar_resumen
 from api.alertas.repositorio import RepositorioAlertas
 from api.alertas.servicio import ResumenAlertas, correr_alertas
 from api.avisos_fallo import AvisadorFallos
+from api.comentarios.servicio import correr_avisos, correr_comentarios
 from api.config import Configuracion, obtener_config
 from api.db import crear_pool
 from api.etl.conector_base import hoy_en
@@ -67,6 +68,12 @@ async def ejecutar(
                 alertas_resumen.nuevas += await correr_metas(pool, hoy)
             except Exception:
                 logging.getLogger(__name__).exception("avisos de metas falló")
+            # Antes del correo: los negativos de ayer salen en el resumen de hoy.
+            try:
+                await correr_comentarios(pool, config, hoy)
+                alertas_resumen.nuevas += await correr_avisos(pool, hoy, config.zona_horaria)
+            except Exception:
+                logging.getLogger(__name__).exception("comentarios falló")
             destinatarios = await repo_alertas.correos_equipo()
             destinatarios += [
                 d for d in config.alertas_destinatarios_extra if d not in destinatarios
