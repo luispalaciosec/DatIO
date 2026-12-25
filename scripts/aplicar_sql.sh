@@ -37,6 +37,7 @@ SEEDS=(
   plantilla_apps_crm.sql
   plantilla_zoho_negocio.sql
   plantilla_genoma.sql
+  plantilla_metas.sql
   plantilla_narrativa.sql
 )
 

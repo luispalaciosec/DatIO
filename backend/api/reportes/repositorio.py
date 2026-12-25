@@ -105,7 +105,7 @@ class RepositorioReportes:
             WHERE  p.plantilla_id = $2
               AND  (b.tipo <> 'genoma' OR EXISTS (SELECT 1 FROM genoma_marcas g
                                                   WHERE g.cliente_id = $3 AND g.activo))
-            ORDER  BY p.orden, b.orden
+            ORDER  BY p.orden, b.orden, b.id
             """,
             instancia_id,
             plantilla_id,
@@ -248,7 +248,7 @@ class RepositorioReportes:
               AND  NOT COALESCE(o.oculto, FALSE)
               AND  EXISTS (SELECT 1 FROM cuentas_conectadas c WHERE c.cliente_id = $3
                            AND c.activo AND c.plataforma = p.plataforma)
-            ORDER  BY p.plataforma, p.orden, b.orden
+            ORDER  BY p.plataforma, p.orden, b.orden, b.id
             """,
             instancia_id,
             plantilla_id,

@@ -49,7 +49,6 @@ def test_override_valores_validos() -> None:
             {
                 "titulo": "Resumen",
                 "limite": 10,
-                "objetivo": 1500.5,
                 "ia": True,
                 "items": [
                     {"metrica": "alcance", "etiqueta": "Alcance", "comparar": "periodo_anterior"}
@@ -67,8 +66,6 @@ def test_override_valores_validos() -> None:
         {"limite": 500},
         {"limite": "10"},
         {"limite": True},
-        {"objetivo": -1},
-        {"objetivo": "mil"},
         {"ia": "si"},
         {"titulo": "x" * 201},
         {"items": "alcance"},

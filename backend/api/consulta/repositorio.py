@@ -169,7 +169,7 @@ class RepositorioConsulta:
             JOIN reporte_paginas p ON p.id = b.pagina_id
             LEFT JOIN reporte_overrides o ON o.bloque_id = b.id AND o.instancia_id = $1
             WHERE b.pagina_id = $2
-            ORDER BY b.orden
+            ORDER BY b.orden, b.id
             """,
             instancia_id,
             pagina_id,

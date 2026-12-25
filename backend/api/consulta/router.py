@@ -17,6 +17,7 @@ from api.deps import (
     usuario_o_render,
 )
 from api.genoma.repositorio import RepositorioGenoma
+from api.metas.repositorio import RepositorioMetas
 from api.resolvedores import REGISTRO, Contexto
 
 router = APIRouter(tags=["consulta"])
@@ -144,6 +145,7 @@ async def estructura_reporte(
         await repo.registrar_visita(instancia.id, usuario.email)
 
     ve_genoma = await RepositorioGenoma(pool).puede_ver(instancia.cliente_id, usuario.es_equipo)
+    redes_con_meta = await RepositorioMetas(pool).redes_con_meta(instancia.cliente_id)
     paginas = []
     for p in await repo.paginas(instancia.plantilla_id):
         bloques = await repo.bloques_de_pagina(instancia.id, p["id"])
@@ -163,7 +165,7 @@ async def estructura_reporte(
                         "config": b.config,
                     }
                     for b in bloques
-                    if not b.oculto
+                    if not b.oculto and (b.tipo != "metas" or p["plataforma"] in redes_con_meta)
                 ],
             }
         )

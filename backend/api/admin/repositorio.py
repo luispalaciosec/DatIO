@@ -151,7 +151,8 @@ class RepositorioAdmin:
         )
         if f is None:
             await self._pool.execute(
-                "INSERT INTO cliente_tema (cliente_id) VALUES ($1)", cliente_id
+                "INSERT INTO cliente_tema (cliente_id) VALUES ($1) ON CONFLICT DO NOTHING",
+                cliente_id,
             )
             return await self.tema(cliente_id)
         return dict(f)

@@ -2,14 +2,14 @@ import { useEffect, useState } from "react";
 import { api, ErrorApi } from "../lib/api";
 import type { BloqueEditor, ClienteDetalle, EstructuraReporte, PaginaEditor } from "../lib/tipos";
 
-const RED: Record<string, string> = {
+export const RED: Record<string, string> = {
   meta_fb: "Facebook", meta_ig: "Instagram", linkedin: "LinkedIn", tiktok: "TikTok", youtube: "YouTube",
   ga4: "Sitio web", gsc: "Búsqueda", meta_ads: "Meta Ads", google_ads: "Google Ads", app_store: "App Store",
   google_play: "Google Play", prometio: "CRM PrometIO", hubspot: "CRM HubSpot", zoho: "CRM Zoho", google_negocio: "Google Negocio",
   "": "Todas las redes",
 };
 const TIPO: Record<string, string> = {
-  hero_banner: "Banner", titulo_seccion: "Título de sección", separador: "Separador", narrativa: "Resumen narrado", genoma: "Genoma de contenido",
+  hero_banner: "Banner", titulo_seccion: "Título de sección", separador: "Separador", narrativa: "Resumen narrado", genoma: "Genoma de contenido", metas: "Metas del mes",
   kpi_fila: "Fila de KPIs", serie_temporal: "Evolutivo", pacing_mes: "Pacing del mes", tabla_publicaciones: "Tabla de publicaciones",
   top_publicaciones: "Mejores publicaciones", distribucion: "Distribución", demografia: "Demografía", tabla_ranking: "Ranking",
   rendimiento_formato: "Rendimiento por formato", mejor_dia: "Mejor día", benchmark_grid: "Tarjetas de competencia",
@@ -33,7 +33,7 @@ export function EditorReporte({ cliente }: { cliente: ClienteDetalle }) {
       <div className="tarjeta">
         <h3>Reporte de {cliente.nombre}</h3>
         <p className="sutil">
-          Aquí decides qué ve este cliente: oculta páginas o bloques, cambia títulos y fija objetivos mensuales.
+          Aquí decides qué ve este cliente: oculta páginas o bloques, cambia títulos y textos. Las metas se fijan en la pestaña Metas.
           Los cambios aplican solo a este cliente y se ven al recargar su reporte (la caché puede tardar hasta 15 minutos).
           El cliente nunca ve las redes sin cuenta conectada.
         </p>
@@ -85,7 +85,6 @@ function BloqueFila({ cliente, bloque, alCambiar }: { cliente: ClienteDetalle; b
   const efectivo = { ...bloque.config, ...bloque.override } as Record<string, unknown>;
   const [titulo, setTitulo] = useState(String(efectivo.titulo ?? ""));
   const [bajada, setBajada] = useState(String(efectivo.bajada ?? ""));
-  const [objetivo, setObjetivo] = useState(String(bloque.override.objetivo ?? ""));
   const [aviso, setAviso] = useState<string | null>(null);
   const editable = !SIN_EDICION.has(bloque.tipo);
 
@@ -95,14 +94,11 @@ function BloqueFila({ cliente, bloque, alCambiar }: { cliente: ClienteDetalle; b
       if (titulo !== String(bloque.config.titulo ?? "")) config.titulo = titulo; else delete config.titulo;
       if (bajada !== String(bloque.config.bajada ?? "")) config.bajada = bajada; else delete config.bajada;
     }
-    if (bloque.tipo === "pacing_mes") {
-      if (objetivo.trim()) config.objetivo = Number(objetivo); else delete config.objetivo;
-    }
     try { await api.admin.guardarBloque(cliente.id, bloque.id, { oculto, config }); setAviso("Guardado"); alCambiar(); }
     catch (x) { setAviso((x as ErrorApi).message); }
   }
   const resumen = bloque.tipo === "titulo_seccion" ? String(efectivo.titulo ?? "")
-    : bloque.tipo === "pacing_mes" ? `${String(efectivo.etiqueta ?? efectivo.metrica ?? "")}${bloque.override.objetivo ? ` · objetivo ${bloque.override.objetivo}` : ""}`
+    : bloque.tipo === "pacing_mes" ? String(efectivo.etiqueta ?? efectivo.metrica ?? "")
     : bloque.tipo === "kpi_fila" ? ((efectivo.items as Array<{ etiqueta?: string }> | undefined) ?? []).map((i) => i.etiqueta).join(", ")
     : String(efectivo.titulo ?? efectivo.dimension ?? "");
   return (
@@ -116,13 +112,6 @@ function BloqueFila({ cliente, bloque, alCambiar }: { cliente: ClienteDetalle; b
           <label>Título<input value={titulo} onChange={(ev) => setTitulo(ev.target.value)} /></label>
           <label>Bajada<input value={bajada} onChange={(ev) => setBajada(ev.target.value)} /></label>
           <button type="button" className="boton-secundario" onClick={() => guardar(false)}>Guardar textos</button>
-        </div>
-      )}
-      {editable && !bloque.oculto && bloque.tipo === "pacing_mes" && (
-        <div className="editor-bloque-campos formulario">
-          <label>Objetivo mensual de {String(efectivo.etiqueta ?? efectivo.metrica ?? "la métrica")} (vacío = sin objetivo)
-            <input type="number" min="0" value={objetivo} onChange={(ev) => setObjetivo(ev.target.value)} /></label>
-          <button type="button" className="boton-secundario" onClick={() => guardar(false)}>Guardar objetivo</button>
         </div>
       )}
       {aviso && <span className="aviso-ok">{aviso}</span>}

@@ -4,6 +4,7 @@ import { api, ErrorApi } from "../lib/api";
 import type { EmpresaCrm, EvaluacionCrm, ActivoConexion, Catalogos, ClienteDetalle, Conexion, CuentaAdmin, TemaAdmin } from "../lib/tipos";
 import { supabase } from "../lib/supabase";
 import { EditorReporte } from "./EditorReporte";
+import { MetasCliente } from "./MetasCliente";
 
 export function FichaCliente() {
   const { id = "0" } = useParams();
@@ -26,9 +27,9 @@ export function FichaCliente() {
       <div className="encabezado">
         <h1>{cliente.nombre}<small><Link to={`/${cliente.slug}`}>/{cliente.slug}</Link> · {cliente.sector ?? "sin sector"}{!cliente.activo && " · inactivo"}</small></h1>
         <div className="subtabs">
-          {(["datos", "marca", "cuentas", "competidores", "usuarios", "reporte"] as const).map((p) => (
+          {(["datos", "marca", "cuentas", "competidores", "metas", "usuarios", "reporte"] as const).map((p) => (
             <a key={p} href="#" className={pestana === p ? "activa" : ""} onClick={(e) => { e.preventDefault(); setPestana(p); }}>
-              {{ datos: "Datos", marca: "Marca", cuentas: `Cuentas (${cliente.cuentas.length})`, competidores: `Competidores (${cliente.competidores.length})`, usuarios: `Usuarios (${cliente.usuarios.length})`, reporte: "Reporte" }[p]}
+              {{ datos: "Datos", marca: "Marca", cuentas: `Cuentas (${cliente.cuentas.length})`, competidores: `Competidores (${cliente.competidores.length})`, metas: "Metas", usuarios: `Usuarios (${cliente.usuarios.length})`, reporte: "Reporte" }[p]}
             </a>
           ))}
         </div>
@@ -38,13 +39,14 @@ export function FichaCliente() {
       {pestana === "marca" && <Marca cliente={cliente} alGuardar={cargar} />}
       {pestana === "cuentas" && <Cuentas cliente={cliente} catalogos={catalogos} alGuardar={cargar} />}
       {pestana === "competidores" && <Competidores cliente={cliente} alGuardar={cargar} />}
+      {pestana === "metas" && <MetasCliente clienteId={cliente.id} />}
       {pestana === "usuarios" && <UsuariosCliente cliente={cliente} alGuardar={cargar} />}
       {pestana === "reporte" && <EditorReporte cliente={cliente} />}
     </div>
   );
 }
 
-type Pestana = "datos" | "marca" | "cuentas" | "competidores" | "usuarios" | "reporte";
+type Pestana = "datos" | "marca" | "cuentas" | "competidores" | "metas" | "usuarios" | "reporte";
 
 /** Checklist de alta: qué falta para que el cliente pueda usar su reporte. Se oculta al completarse. */
 function PuestaEnMarcha({ cliente, irA }: { cliente: ClienteDetalle; irA: (p: Pestana) => void }) {

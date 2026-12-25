@@ -27,6 +27,7 @@ from api.etl.repositorio import RepositorioETL
 from api.etl.runner import ResumenCorrida, correr_todos
 from api.gastos.servicio import sincronizar_apify
 from api.genoma.servicio import correr_genoma
+from api.metas.avisos import correr_metas
 from api.observabilidad import iniciar_sentry
 from api.prediccion.evaluacion import evaluar_proyecciones
 from api.puente.disparadores import ResumenPuente, correr_puente
@@ -61,6 +62,11 @@ async def ejecutar(
             hoy = hoy_en(config.zona_horaria)
             repo_alertas = RepositorioAlertas(pool)
             alertas_resumen = await correr_alertas(repo_alertas, hoy)
+            # Aislado: un fallo en las metas no debe dejar al equipo sin las demás alertas.
+            try:
+                alertas_resumen.nuevas += await correr_metas(pool, hoy)
+            except Exception:
+                logging.getLogger(__name__).exception("avisos de metas falló")
             destinatarios = await repo_alertas.correos_equipo()
             destinatarios += [
                 d for d in config.alertas_destinatarios_extra if d not in destinatarios

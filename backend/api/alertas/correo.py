@@ -17,6 +17,7 @@ NOMBRE_TIPO = {
     "oportunidad": "Oportunidad",
     "operativa": "Operativa",
     "comercial": "CRM",
+    "meta": "Meta",
 }
 
 

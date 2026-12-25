@@ -21,6 +21,7 @@ from api.db import crear_pool
 from api.etl.router import router as router_etl
 from api.gastos.router import router as router_gastos
 from api.genoma.router import router as router_genoma
+from api.metas.router import router as router_metas
 from api.observabilidad import iniciar_sentry
 from api.pdf.router import router as router_pdf
 from api.seguridad import CabecerasSeguridad, LimitePeticiones
@@ -55,6 +56,7 @@ def crear_app(config: Configuracion | None = None) -> FastAPI:
     app.include_router(router_reporte)
     app.include_router(router_genoma)
     app.include_router(router_gastos)
+    app.include_router(router_metas)
     # Orden: el último add_middleware es el más externo. CORS afuera para que las respuestas
     # 429 y las cabeceras también lleven Access-Control-*.
     app.add_middleware(CabecerasSeguridad)

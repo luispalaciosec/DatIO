@@ -64,6 +64,7 @@ from api.resolvedores import (  # noqa: E402, F401 — registra los resolvedores
     distribucion_geo,
     genoma,
     kpi_fila,
+    metas,
     narrativa,
     pacing_mes,
     radar_pauta,

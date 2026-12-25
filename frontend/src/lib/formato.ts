@@ -31,6 +31,14 @@ export function formatearFecha(iso: string): string {
   return new Date(a, m - 1, d).toLocaleDateString(es, { day: "numeric", month: "short" });
 }
 
+/** Lee un número escrito a mano: 5000, 5.000, 5,000 o 1.200,50. Null si no se entiende. */
+export function leerNumero(texto: string): number | null {
+  const t = texto.replace(/\s/g, "");
+  // Un grupo de tres cifras tras el separador son miles; una o dos, decimales.
+  const p = /^(\d{1,3}(?:([.,])\d{3})(?:\2\d{3})*|\d+)(?:[.,](\d{1,2}))?$/.exec(t);
+  return p ? Number(`${p[1].replace(/[.,]/g, "")}.${p[3] ?? "0"}`) : null;
+}
+
 export function hoyISO(offsetDias = 0): string {
   const d = new Date();
   d.setDate(d.getDate() + offsetDias);

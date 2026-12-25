@@ -1,11 +1,13 @@
 """Módulo administrador: solo equipo, alta de cliente con reporte, tema, cuentas, usuarios."""
 
+import asyncio
 import uuid
 from collections.abc import AsyncIterator
 
 import httpx
 import pytest
 
+from api.admin.repositorio import RepositorioAdmin
 from api.main import crear_app
 from tests.conftest import requiere_db, token_para
 
@@ -198,3 +200,12 @@ async def test_competidores_alta_normaliza_y_borra(http, usuario_equipo, cliente
         headers=_auth(usuario_equipo),
     )
     assert r.status_code == 422  # la competencia solo aplica a redes sociales
+
+
+async def test_tema_no_choca_con_lecturas_simultaneas(pool, cliente_a) -> None:  # type: ignore[no-untyped-def]
+    """La ficha de un cliente sin tema lo crea al leerlo: dos lecturas a la vez no deben fallar."""
+    repo = RepositorioAdmin(pool)
+    for _ in range(5):
+        await pool.execute("DELETE FROM cliente_tema WHERE cliente_id = $1", cliente_a.id)
+        temas = await asyncio.gather(*(repo.tema(cliente_a.id) for _ in range(6)))
+        assert len({t["color_primario"] for t in temas}) == 1

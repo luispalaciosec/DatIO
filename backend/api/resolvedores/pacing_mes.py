@@ -9,6 +9,7 @@ from datetime import date, timedelta
 from typing import Any
 
 from api.etl.conector_base import hoy_en
+from api.metas.repositorio import RepositorioMetas
 from api.prediccion.pacing import SEMANAS_REFERENCIA, calcular_pacing, limites_mes
 from api.resolvedores import Contexto, Resultado, delta_porcentual, registrar
 
@@ -57,8 +58,9 @@ async def resolver(ctx: Contexto) -> Resultado:
             else None
         )
 
-    objetivo = ctx.config.get("objetivo")
-    objetivo = float(objetivo) if objetivo not in (None, "") else None
+    objetivo = await RepositorioMetas(ctx.repo.pool).valor(
+        ctx.cliente_id, str(ctx.config.get("plataforma")), metrica
+    )
 
     curva = _curva(serie, pacing, agregacion)
     datos: dict[str, Any] = {

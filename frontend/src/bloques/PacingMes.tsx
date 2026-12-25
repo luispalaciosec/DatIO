@@ -48,7 +48,7 @@ export function PacingMes({ respuesta, provisional }: { respuesta: RespuestaCons
       <div className="pacing-barras">
         <div className="pacing-barra"><span>Mes transcurrido</span><div className="barra"><div style={{ width: `${avanceMes}%` }} /></div><b>{Math.round(avanceMes)}%</b></div>
         {d.objetivo != null ? (
-          <div className="pacing-barra"><span>Objetivo {formatearCompacto(d.objetivo)}</span><div className="barra"><div className={d.avance_objetivo != null && d.avance_objetivo >= avanceMes ? "ok" : "atras"} style={{ width: `${Math.min(100, d.avance_objetivo ?? 0)}%` }} /></div><b>{Math.round(d.avance_objetivo ?? 0)}%</b></div>
+          <div className="pacing-barra"><span>Meta {formatearCompacto(d.objetivo)}</span><div className="barra"><div className={Math.max(d.avance_objetivo ?? 0, d.cerrado ? 0 : (d.proyeccion_vs_objetivo ?? 0) + 10) >= 100 ? "ok" : "atras"} style={{ width: `${Math.min(100, d.avance_objetivo ?? 0)}%` }} /></div><b>{Math.round(d.avance_objetivo ?? 0)}%</b></div>
         ) : d.mismo_dia_anterior != null && !esNivel ? (
           <div className="pacing-barra"><span>Mismo día del mes anterior: {formatearCompacto(d.mismo_dia_anterior)}</span><b>{delta(d.delta_mismo_dia)}</b></div>
         ) : null}

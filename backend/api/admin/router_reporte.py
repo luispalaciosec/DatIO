@@ -31,7 +31,7 @@ router = APIRouter(
 )
 
 # Claves de config que el editor puede sobreescribir por cliente (lista blanca)
-EDITABLES = {"titulo", "bajada", "etiqueta", "etiqueta_propio", "objetivo", "limite", "ia", "items"}
+EDITABLES = {"titulo", "bajada", "etiqueta", "etiqueta_propio", "limite", "ia", "items"}
 TEXTOS = {"titulo": 200, "bajada": 500, "etiqueta": 120, "etiqueta_propio": 120}
 MAX_ITEMS = 12
 
@@ -47,10 +47,6 @@ def errores_override(config: dict[str, Any]) -> list[str]:
         v = config["limite"]
         if isinstance(v, bool) or not isinstance(v, int) or not 1 <= v <= 100:
             errores.append("limite: entero entre 1 y 100")
-    if "objetivo" in config:
-        v = config["objetivo"]
-        if isinstance(v, bool) or not isinstance(v, int | float) or not 0 <= v <= 1e12:
-            errores.append("objetivo: número entre 0 y 1e12")
     if "ia" in config and not isinstance(config["ia"], bool):
         errores.append("ia: verdadero o falso")
     if "items" in config:

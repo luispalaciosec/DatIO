@@ -22,6 +22,7 @@ import { PacingMes } from "../bloques/PacingMes";
 import { Narrativa } from "../bloques/Narrativa";
 import { RadarAnuncios } from "../bloques/RadarAnuncios";
 import { RadarShare } from "../bloques/RadarShare";
+import { Metas } from "../bloques/Metas";
 import { Genoma } from "../bloques/Genoma";
 
 // Bloques estáticos: no consultan datos.
@@ -76,6 +77,8 @@ export function Bloque({ reporte, pagina, bloque, rango }: {
       return <Narrativa respuesta={respuesta as never} />;
     case "genoma":
       return <Genoma respuesta={respuesta as never} />;
+    case "metas":
+      return <Metas respuesta={respuesta as never} />;
     case "pacing_mes":
       return <PacingMes respuesta={respuesta as never} provisional={provisional} />;
     case "kpi_fila":

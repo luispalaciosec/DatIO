@@ -138,7 +138,7 @@ export interface UsuarioAdmin {
 export interface AlertaAdmin {
   id: number;
   cuenta_id: number | null;
-  tipo: "anomalia" | "oportunidad" | "operativa";
+  tipo: "anomalia" | "oportunidad" | "operativa" | "comercial" | "meta";
   severidad: "alta" | "media" | "baja";
   titulo: string;
   detalle: Record<string, unknown> | null;
@@ -259,6 +259,14 @@ export interface RevisionGenoma {
 
 export interface GastoCliente { id: number | null; nombre: string; activo: boolean; ia: number; llamadas_ia: number; ia_sin_costo: number; apify: number; fijos: number; total: number }
 export interface ServicioFijo { id: number; nombre: string; costo_mensual_usd: number; desde: string; hasta: string | null }
+export interface AvanceMeta {
+  id: number; plataforma: string; metrica: string; nombre: string; unidad: string; agregacion: string;
+  valor: number; acumulado: number; avance: number; proyeccion: number | null; corte: string | null;
+  estado: "cumplida" | "no_cumplida" | "en_riesgo" | "en_camino" | "pronto" | "sin_proyeccion";
+}
+export interface MetasDeCliente {
+  metas: AvanceMeta[]; opciones: Array<{ plataforma: string; metrica: string; nombre: string; unidad: string }>;
+}
 export interface GastosMes {
   clientes: GastoCliente[]; servicios: ServicioFijo[]; totales: { ia: number; apify: number; fijos: number; total: number };
   ia_por_tarea: Array<{ tarea: string; modelo: string; llamadas: number; tokens_entrada: number; tokens_salida: number; costo: number | null }>;
