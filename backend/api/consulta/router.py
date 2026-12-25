@@ -7,6 +7,7 @@ import asyncpg
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel
 
+from api.asistente.repositorio import RepositorioAsistente
 from api.comentarios.repositorio import RepositorioComentarios
 from api.consulta.cache import CacheConsulta
 from api.consulta.repositorio import Instancia, RepositorioConsulta
@@ -181,6 +182,8 @@ async def estructura_reporte(
         )
     return {
         "es_equipo": usuario.es_equipo,
+        "asistente": not usuario.es_render
+        and await RepositorioAsistente(pool).puede_ver(instancia.cliente_id, usuario.es_equipo),
         "instancia_id": instancia.id,
         "nombre_publico": instancia.nombre_publico,
         "slug_publico": instancia.slug_publico,

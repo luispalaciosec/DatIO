@@ -1,5 +1,5 @@
 import { supabase } from "./supabase";
-import type { ComentarioPendiente, EtiquetasComentario, MarcaComentarios, RevisionComentarios, MetasDeCliente, GastosMes, EtiquetasGenoma, MarcaGenoma, RevisionGenoma, EstructuraReporte, ResultadoInvitacion, CatalogoPlataforma, ConsultaDatos, ResultadoDatos, EmpresaCrm, EvaluacionCrm, DisparoCrm,
+import type { RespuestaAsistente, ComentarioPendiente, EtiquetasComentario, MarcaComentarios, RevisionComentarios, MetasDeCliente, GastosMes, EtiquetasGenoma, MarcaGenoma, RevisionGenoma, EstructuraReporte, ResultadoInvitacion, CatalogoPlataforma, ConsultaDatos, ResultadoDatos, EmpresaCrm, EvaluacionCrm, DisparoCrm,
   ActivoConexion, Conexion, Captura, Catalogos, ClienteAdmin, ClienteDetalle, Rango, Reporte, RespuestaConsulta, TemaAdmin, UsuarioAdmin, AlertaAdmin,
 } from "./tipos";
 
@@ -59,6 +59,8 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ instancia_id, bloque_id, ...rango, comparar }),
     }),
+  asistente: (slug: string, cuerpo: { pregunta: string; plataforma: string; desde: string; hasta: string }) =>
+    llamar<RespuestaAsistente>(`/reportes/${encodeURIComponent(slug)}/asistente`, { method: "POST", body: JSON.stringify(cuerpo) }),
   pdf: async (slug: string, rango: Rango): Promise<Blob> => {
     const q = new URLSearchParams({ desde: rango.desde, hasta: rango.hasta });
     const r = await fetch(`${BASE}/reportes/${encodeURIComponent(slug)}/pdf?${q}`, {
@@ -72,7 +74,7 @@ export const api = {
     cliente: (id: number) => llamar<ClienteDetalle>(`/admin/clientes/${id}`),
     crearCliente: (cuerpo: { nombre: string; slug: string; sector?: string | null }) =>
       llamar<{ id: number; slug: string }>("/admin/clientes", { method: "POST", body: JSON.stringify(cuerpo) }),
-    editarCliente: (id: number, cuerpo: Partial<{ nombre: string; sector: string | null; activo: boolean }>) =>
+    editarCliente: (id: number, cuerpo: Partial<{ nombre: string; sector: string | null; activo: boolean; asistente_visible: boolean }>) =>
       llamar<ClienteAdmin>(`/admin/clientes/${id}`, { method: "PATCH", body: JSON.stringify(cuerpo) }),
     eliminarCliente: (id: number, confirmar: string) =>
       llamar<{ eliminado: string; filas: Record<string, number> }>(`/admin/clientes/${id}`, { method: "DELETE", body: JSON.stringify({ confirmar }) }),

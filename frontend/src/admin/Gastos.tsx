@@ -5,7 +5,7 @@ import type { GastosMes } from "../lib/tipos";
 const PRIMER_MES = "2026-12"; // Apify no conserva el costo de las corridas anteriores al 15 de diciembre
 const TAREAS: Record<string, string> = {
   clasificacion: "Etiquetar publicaciones (Genoma)", narrativa: "Redactar informes",
-  narrativa_regulado: "Redactar informes de clientes financieros", agente: "Asistente",
+  narrativa_regulado: "Redactar informes de clientes financieros", agente: "Asistente", agente_regulado: "Asistente de clientes financieros",
 };
 const usd = (v: number) => v.toLocaleString("es-EC", { style: "currency", currency: "USD" });
 const monto = (v: number) => (v > 0 && v < 0.01 ? `menos de ${usd(0.01)}` : usd(v));

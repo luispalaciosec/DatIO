@@ -25,6 +25,9 @@ class UsuarioDeOtroClienteError(Exception):
     """El correo ya es usuario de otro cliente o de otro rol."""
 
 
+CAMPOS_CLIENTE = {"nombre", "sector", "activo", "asistente_visible"}
+
+
 class RepositorioAdmin:
     def __init__(self, pool: asyncpg.Pool) -> None:
         self._pool = pool
@@ -50,7 +53,8 @@ class RepositorioAdmin:
 
     async def cliente(self, cliente_id: int) -> dict[str, Any] | None:
         f = await self._pool.fetchrow(
-            "SELECT id, nombre, slug, sector, activo, creado_en, crm_proveedor, crm_empresa_ref, "
+            "SELECT id, nombre, slug, sector, activo, asistente_visible, creado_en, "
+            "crm_proveedor, crm_empresa_ref, "
             "crm_contacto_ref, crm_config, "
             "crm_credencial_cifrada IS NOT NULL AS crm_con_credencial "
             "FROM clientes WHERE id = $1",
@@ -135,7 +139,7 @@ class RepositorioAdmin:
         return borradas
 
     async def actualizar_cliente(self, cliente_id: int, cambios: dict[str, Any]) -> None:
-        permitidos = {k: v for k, v in cambios.items() if k in {"nombre", "sector", "activo"}}
+        permitidos = {k: v for k, v in cambios.items() if k in CAMPOS_CLIENTE}
         if not permitidos:
             return
         asignaciones = ", ".join(f"{k} = ${i + 2}" for i, k in enumerate(permitidos))

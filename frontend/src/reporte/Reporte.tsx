@@ -6,6 +6,7 @@ import { formatearFecha, hoyISO } from "../lib/formato";
 import type { Pagina as TPagina, Rango, Reporte as TReporte } from "../lib/tipos";
 import { supabase } from "../lib/supabase";
 import { TemaProvider } from "../tema/TemaProvider";
+import { Asistente } from "./Asistente";
 import { Pagina } from "./Pagina";
 
 const NOMBRES: Record<string, string> = {
@@ -56,6 +57,8 @@ export function Reporte() {
     : reporte.paginas.filter((p) => p.cuentas > 0 && p.bloques.length > 0);
   const porRed = agrupar(visibles.length ? visibles : reporte.paginas);
   const redActual = actual.plataforma ?? "todas";
+  // Genoma cubre todas las redes y una red sin cuenta no tiene datos: ahí se pregunta por la primera conectada.
+  const redPregunta = actual.plataforma && actual.cuentas > 0 ? actual.plataforma : visibles.find((p) => p.plataforma && p.cuentas > 0)?.plataforma;
   const ruta = (p: TPagina) => `/${slug}/${p.plataforma ?? "todas"}/${p.slug}?${params}`;
 
   return (
@@ -79,6 +82,7 @@ export function Reporte() {
               ))}
           </nav>
           <div className="acciones">
+            {reporte.asistente && redPregunta && <Asistente slug={slug} rango={rango} plataforma={redPregunta} nombreRed={NOMBRES[redPregunta] ?? redPregunta} tipos={new Set(porRed[redPregunta].flatMap((p) => p.bloques.map((b) => b.tipo)))} />}
             <BotonPdf slug={slug} rango={rango} />
             <button className="boton-redondo" title="Cerrar sesión" onClick={() => supabase.auth.signOut()}>⏻</button>
           </div>

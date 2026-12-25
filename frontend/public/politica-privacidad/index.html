@@ -38,6 +38,7 @@
     <li><strong>Métricas de rendimiento:</strong> cifras agregadas que las plataformas entregan por sus API oficiales (alcance, impresiones, seguidores, interacciones, clics, inversión, sesiones web, entre otras) y datos públicos de las publicaciones de la propia cuenta (texto, fecha, enlace, miniatura y sus métricas).</li>
     <li><strong>Datos de uso:</strong> qué páginas del reporte se consultan y cuándo, para medir la adopción del servicio.</li>
     <li><strong>Registros de seguridad:</strong> intentos de acceso denegados (correo del usuario y reporte pedido), para detectar usos indebidos.</li>
+    <li><strong>Preguntas al asistente:</strong> cuando un usuario pregunta por los datos de su reporte, guardamos la pregunta, la fecha y su correo. Antes ocultamos los correos y números largos que haya escrito en la pregunta.</li>
     <li><strong>Comentarios públicos:</strong> cuando un cliente activa el análisis de comentarios, leemos el texto y la fecha de los comentarios que la gente deja en sus publicaciones de Facebook e Instagram. No guardamos el nombre ni el usuario de quien comenta, y antes de guardar el texto ocultamos correos, números largos (como cédulas o teléfonos) y menciones.</li>
   </ul>
   <p>Fuera de esos comentarios, no recopilamos datos de los seguidores ni de los usuarios finales de las redes sociales: solo cifras agregadas que las plataformas publican para el administrador de cada cuenta.</p>
@@ -50,6 +51,7 @@
     <li>Elaborar reportes de desempeño para cada cliente de Geeks, en pantalla y en PDF.</li>
     <li>Conservar el histórico de métricas para comparativos entre períodos.</li>
     <li>Generar explicaciones en lenguaje natural de cifras ya calculadas, usando modelos de lenguaje. Estos modelos reciben cifras agregadas y textos de publicaciones públicas; nunca contraseñas ni tokens.</li>
+    <li>Responder las preguntas que los usuarios hacen sobre su reporte. El modelo de lenguaje recibe la pregunta y las cifras que la responden, no el correo de quien pregunta.</li>
     <li>Clasificar comentarios públicos por sentimiento y tema con modelos de lenguaje, para que la marca sepa qué opina la gente y a quién debe responder. El modelo recibe el texto ya sin autor ni los datos ocultados.</li>
     <li>Detectar anomalías y alertar al equipo de cuenta.</li>
   </ul>
@@ -65,7 +67,7 @@
   <p>Los tokens de acceso se almacenan cifrados. Cada cliente solo puede ver sus propios datos: el aislamiento se verifica en el servidor en cada consulta. Las comunicaciones se cifran con HTTPS.</p>
 
   <h2>8. Conservación</h2>
-  <p>Las métricas se conservan mientras el cliente mantenga el servicio, porque el valor del reporte está en el histórico. Al terminar la relación, o a solicitud del cliente, se eliminan los tokens en un máximo de 48 horas desde que confirmamos la solicitud y las métricas en un plazo máximo de 30 días. Los comentarios se borran a los 13 meses, y antes si dejan de estar en la red y la publicación tiene menos de seis meses. Ver <a href="/eliminacion-datos/">instrucciones de eliminación de datos</a>.</p>
+  <p>Las métricas se conservan mientras el cliente mantenga el servicio, porque el valor del reporte está en el histórico. Al terminar la relación, o a solicitud del cliente, se eliminan los tokens en un máximo de 48 horas desde que confirmamos la solicitud y las métricas en un plazo máximo de 30 días. Las preguntas al asistente se borran a los 90 días. Los comentarios se borran a los 13 meses, y antes si dejan de estar en la red y la publicación tiene menos de seis meses. Ver <a href="/eliminacion-datos/">instrucciones de eliminación de datos</a>.</p>
 
   <h2>9. Tus derechos</h2>
   <p>Puedes solicitar acceso, rectificación, eliminación, oposición o portabilidad de tus datos, y revocar el consentimiento de una cuenta conectada, escribiendo a <a href="mailto:luis.palacios@geeks.com.ec">luis.palacios@geeks.com.ec</a>. Respondemos en un máximo de 15 días.</p>

@@ -4,6 +4,7 @@
   nuevo; cuando el valor no cambió, la copia no aporta auditoría. Se conservan el primer
   snapshot, el último y cada cambio de valor. v_metrica_actual no se ve afectada.
 - Caducar conexiones OAuth pendientes de más de 7 días (el token nunca se usó).
+- Borrar preguntas al asistente de más de 90 días.
 - Borrar comentarios de más de 13 meses y su raw de más de 35 días (texto de terceros).
 """
 
@@ -85,5 +86,8 @@ async def mantenimiento(pool: asyncpg.Pool) -> ResumenMantenimiento:
     resumen = ResumenMantenimiento()
     resumen.snapshots_borrados, resumen.dimensiones_borradas = await compactar_snapshots(pool)
     resumen.conexiones_caducadas = await caducar_conexiones(pool)
+    await pool.execute(
+        "DELETE FROM asistente_preguntas WHERE creado_en < now() - interval '90 days'"
+    )
     resumen.comentarios_vencidos = await borrar_comentarios_vencidos(pool)
     return resumen

@@ -34,8 +34,25 @@ export interface Pagina {
   bloques: Bloque[];
 }
 
+export interface TablaAsistente {
+  titulo: string;
+  columnas: string[];
+  filas: string[][];
+  nota: string;
+  detalles: Array<{ texto: string | null; enlace: string | null }> | null;
+}
+
+export interface RespuestaAsistente {
+  estado: "respondida" | "solo_datos" | "sin_datos" | "limite";
+  texto: string | null;
+  tablas: TablaAsistente[];
+  avisos: string[];
+  restantes: number;
+}
+
 export interface Reporte {
   es_equipo?: boolean;
+  asistente?: boolean;
   instancia_id: number;
   nombre_publico: string | null;
   slug_publico: string;
@@ -167,6 +184,7 @@ export interface ClienteDetalle {
   slug: string;
   sector: string | null;
   activo: boolean;
+  asistente_visible: boolean;
   crm_proveedor: "prometio" | "hubspot" | null;
   crm_empresa_ref: string | null;
   crm_contacto_ref: string | null;

@@ -83,11 +83,11 @@ function Aviso({ texto }: { texto: TextoAviso }) {
 }
 
 function Datos({ cliente, catalogos, alGuardar }: { cliente: ClienteDetalle; catalogos: Catalogos | null; alGuardar: () => void }) {
-  const [f, setF] = useState({ nombre: cliente.nombre, sector: cliente.sector ?? "", activo: cliente.activo });
+  const [f, setF] = useState({ nombre: cliente.nombre, sector: cliente.sector ?? "", activo: cliente.activo, asistente_visible: cliente.asistente_visible });
   const [aviso, setAviso] = useState<TextoAviso>(null);
   async function guardar(e: React.FormEvent) {
     e.preventDefault();
-    await api.admin.editarCliente(cliente.id, { nombre: f.nombre, sector: f.sector || null, activo: f.activo });
+    await api.admin.editarCliente(cliente.id, { nombre: f.nombre, sector: f.sector || null, activo: f.activo, asistente_visible: f.asistente_visible });
     setAviso("Guardado"); alGuardar();
   }
   return (
@@ -97,6 +97,7 @@ function Datos({ cliente, catalogos, alGuardar }: { cliente: ClienteDetalle; cat
         <option value="">—</option>{catalogos?.sectores.map((s) => <option key={s} value={s}>{s}</option>)}
       </select></label>
       <label className="fila"><input type="checkbox" checked={f.activo} onChange={(e) => setF({ ...f, activo: e.target.checked })} /> Cliente activo (se captura y puede entrar)</label>
+      <label className="fila"><input type="checkbox" checked={f.asistente_visible} onChange={(e) => setF({ ...f, asistente_visible: e.target.checked })} /> El cliente puede usar el asistente («Preguntar» en su reporte)</label>
       <p className="sutil">El slug <code>{cliente.slug}</code> no se cambia: es la URL del reporte que ya tiene el cliente.</p>
       <button className="boton-pdf" type="submit">Guardar</button><Aviso texto={aviso} />
     </form>

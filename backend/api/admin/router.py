@@ -71,6 +71,7 @@ class ClienteCambios(BaseModel):
     nombre: str | None = Field(default=None, min_length=2, max_length=120)
     sector: str | None = Field(default=None, max_length=60)
     activo: bool | None = None
+    asistente_visible: bool | None = None
 
 
 @router.get("/clientes")

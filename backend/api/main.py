@@ -12,6 +12,7 @@ from api.admin.router_conectar import router as router_conectar
 from api.admin.router_datos import router as router_datos
 from api.admin.router_puente import router as router_puente
 from api.admin.router_reporte import router as router_reporte
+from api.asistente.router import router as router_asistente
 from api.auth.router import router as router_auth
 from api.avisos_fallo import AvisadorFallos
 from api.comentarios.router import router as router_comentarios
@@ -59,6 +60,7 @@ def crear_app(config: Configuracion | None = None) -> FastAPI:
     app.include_router(router_gastos)
     app.include_router(router_metas)
     app.include_router(router_comentarios)
+    app.include_router(router_asistente)
     # Orden: el último add_middleware es el más externo. CORS afuera para que las respuestas
     # 429 y las cabeceras también lleven Access-Control-*.
     app.add_middleware(CabecerasSeguridad)

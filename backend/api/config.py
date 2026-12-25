@@ -14,6 +14,7 @@ MODELOS_LLM_POR_DEFECTO: dict[str, dict[str, Any]] = {
     "narrativa": {"proveedor": "anthropic", "modelo": "claude-sonnet-5-6"},
     "agente": {"proveedor": "anthropic", "modelo": "claude-sonnet-5-6"},
     "narrativa_regulado": {"proveedor": "anthropic", "modelo": "claude-sonnet-5-6"},
+    "agente_regulado": {"proveedor": "anthropic", "modelo": "claude-sonnet-5-6"},
 }
 
 
