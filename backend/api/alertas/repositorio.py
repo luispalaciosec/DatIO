@@ -134,6 +134,27 @@ class RepositorioAlertas:
             salida.append(d)
         return salida
 
+    async def listar_de_cliente(
+        self, cliente_id: int, incluir_resueltas: bool, limite: int, antes_de: int | None
+    ) -> list[dict[str, Any]]:
+        """Alertas de las cuentas de un cliente, sin el detalle técnico."""
+        filas = await self._pool.fetch(
+            """
+            SELECT a.id, a.tipo, a.severidad, a.titulo, c.plataforma AS red, a.creada_en,
+                   a.resuelta
+            FROM   alertas a JOIN cuentas_conectadas c ON c.id = a.cuenta_id
+            WHERE  c.cliente_id = $1 AND ($2 OR NOT a.resuelta)
+              AND  ($4::bigint IS NULL OR a.id < $4)
+            ORDER  BY a.id DESC
+            LIMIT  $3
+            """,
+            cliente_id,
+            incluir_resueltas,
+            limite,
+            antes_de,
+        )
+        return [dict(f) for f in filas]
+
     async def existe_abierta_cualquiera(self, cuenta_id: int | None, tipo: str, clave: str) -> bool:
         v = await self._pool.fetchval(
             "SELECT 1 FROM alertas WHERE cuenta_id IS NOT DISTINCT FROM $1 AND tipo = $2 "
