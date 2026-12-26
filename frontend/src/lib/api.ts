@@ -1,5 +1,5 @@
 import { supabase } from "./supabase";
-import type { RespuestaAsistente, ComentarioPendiente, EtiquetasComentario, MarcaComentarios, RevisionComentarios, MetasDeCliente, GastosMes, EtiquetasGenoma, MarcaGenoma, RevisionGenoma, EstructuraReporte, ResultadoInvitacion, CatalogoPlataforma, ConsultaDatos, ResultadoDatos, EmpresaCrm, EvaluacionCrm, DisparoCrm,
+import type { RespuestaAsistente, ComentarioPendiente, EtiquetasComentario, MarcaComentarios, RevisionComentarios, LlavesDeCliente, MetasDeCliente, GastosMes, EtiquetasGenoma, MarcaGenoma, RevisionGenoma, EstructuraReporte, ResultadoInvitacion, CatalogoPlataforma, ConsultaDatos, ResultadoDatos, EmpresaCrm, EvaluacionCrm, DisparoCrm,
   ActivoConexion, Conexion, Captura, Catalogos, ClienteAdmin, ClienteDetalle, Rango, Reporte, RespuestaConsulta, TemaAdmin, UsuarioAdmin, AlertaAdmin,
 } from "./tipos";
 
@@ -114,6 +114,10 @@ export const api = {
     metaCambiar: (id: number, meta: number, valor: number) =>
       llamar<{ estado: string }>(`/admin/clientes/${id}/metas/${meta}`, { method: "PUT", body: JSON.stringify({ valor }) }),
     metaEliminar: (id: number, meta: number) => llamar<{ estado: string }>(`/admin/clientes/${id}/metas/${meta}`, { method: "DELETE" }),
+    llaves: (id: number) => llamar<LlavesDeCliente>(`/admin/clientes/${id}/llaves`),
+    llaveCrear: (id: number, cuerpo: { nombre: string; permisos: string[] }) =>
+      llamar<{ id: number; llave: string; vence_en: string }>(`/admin/clientes/${id}/llaves`, { method: "POST", body: JSON.stringify(cuerpo) }),
+    llaveRevocar: (id: number, llave: number) => llamar<{ estado: string }>(`/admin/clientes/${id}/llaves/${llave}/revocar`, { method: "POST" }),
     comentarios: () => llamar<{ marcas: MarcaComentarios[]; meta_revision: number }>("/admin/comentarios"),
     comentariosConfigurar: (id: number, cuerpo: { activo?: boolean; visible_cliente?: boolean }) =>
       llamar<{ estado: string }>(`/admin/comentarios/${id}`, { method: "PUT", body: JSON.stringify(cuerpo) }),

@@ -285,6 +285,12 @@ export interface AvanceMeta {
 export interface MetasDeCliente {
   metas: AvanceMeta[]; opciones: Array<{ plataforma: string; metrica: string; nombre: string; unidad: string }>;
 }
+export interface LlaveApi {
+  id: number; nombre: string; prefijo: string; permisos: string[]; creada_por: string; creada_en: string; vence_en: string;
+  ultimo_uso: string | null; revocada_por: string | null; revocada_en: string | null;
+  estado: "activa" | "suspendida" | "vencida" | "revocada";
+}
+export interface LlavesDeCliente { llaves: LlaveApi[]; bloqueo: string | null }
 export interface GastosMes {
   clientes: GastoCliente[]; servicios: ServicioFijo[]; totales: { ia: number; apify: number; fijos: number; total: number };
   ia_por_tarea: Array<{ tarea: string; modelo: string; llamadas: number; tokens_entrada: number; tokens_salida: number; costo: number | null }>;
