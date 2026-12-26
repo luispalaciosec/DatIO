@@ -45,7 +45,10 @@ def crear_app(config: Configuracion | None = None) -> FastAPI:
         finally:
             await app.state.pool.close()
 
-    app = FastAPI(title="DatIO", version="0.1.0", lifespan=ciclo_de_vida)
+    # Sin esquema tampoco existen /docs ni /redoc. En producción mostraría todas las rutas,
+    # incluidas las de administración; sigue disponible en desarrollo.
+    esquema = None if cfg.es_produccion else "/openapi.json"
+    app = FastAPI(title="DatIO", version="0.1.0", lifespan=ciclo_de_vida, openapi_url=esquema)
     app.state.avisador = avisador
     app.include_router(router_auth)
     app.include_router(router_etl)
