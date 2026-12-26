@@ -220,6 +220,7 @@ Ecuador, Grupo Jerilex, Jerivet). 141 tests.
 | Metas mensuales | listo (diseño 2026-12-24): meta por red y métrica en la ficha del cliente, estado en el reporte y avisos al equipo (`api/metas/`); por campaña, cuando haya pauta activa |
 | Sentimiento de comentarios | piloto (diseño 2026-12-25): Facebook e Instagram, captura sin autor, clasificación por IA, pendientes y revisión en `/admin/comentarios`; el cliente lo ve tras 50 revisados y 80 % de acuerdo |
 | Asistente para preguntar a los datos | hecho (diseño 2026-12-25): botón «Preguntar» en el reporte, consultas preparadas y cifras comprobadas; 20 preguntas al día por cliente; el cliente lo ve si se activa en su ficha |
+| Llaves de API por cliente | en PR (diseño 2026-12-26): pestaña «Llaves» de la ficha, solo se guarda el hash, vencen en 12 meses y admiten 120 consultas por minuto (`api/llaves/`); `GET /v1/llave` comprueba una llave. Clientes financieros o sin sector: solo con `clientes.llaves_autorizadas`, a mano |
 | PT-18 WhatsApp | descartado por decisión del cliente |
 | PT-19 Health score | pendiente (ya se registran visitas al reporte) |
 | PT-20 Forecasting | pendiente por datos: desde ~febrero 2027 con estacionalidad semanal |
