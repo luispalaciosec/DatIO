@@ -4,6 +4,8 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
+from api.config import Configuracion
+from api.main import crear_app
 from api.pdf import render
 from api.seguridad import CabecerasSeguridad, LimitePeticiones, LimiteVentana
 from tests.conftest import pdf_valido, requiere_db, token_para
@@ -106,3 +108,18 @@ async def test_pdf_limitado_por_usuario(  # type: ignore[no-untyped-def]
     finally:
         await pool.execute("DELETE FROM reporte_instancias WHERE id = $1", inst)
         await pool.execute("DELETE FROM reporte_plantillas WHERE id = $1", plantilla)
+
+
+@pytest.mark.parametrize(("ambiente", "esperado"), [("produccion", 404), ("desarrollo", 200)])
+async def test_documentacion_tecnica_solo_fuera_de_produccion(ambiente: str, esperado: int) -> None:
+    """Las rutas de administración no se publican: en producción ni el esquema ni sus visores."""
+    cfg = Configuracion(
+        ambiente=ambiente,
+        api_url="https://api.test",
+        frontend_url="https://web.test",
+        origenes_permitidos=["https://web.test"],
+    )
+    transporte = httpx.ASGITransport(app=crear_app(cfg))
+    async with httpx.AsyncClient(transport=transporte, base_url="https://api.test") as c:
+        for ruta in ("/openapi.json", "/docs", "/redoc"):
+            assert (await c.get(ruta)).status_code == esperado, ruta
