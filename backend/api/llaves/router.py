@@ -53,7 +53,7 @@ def _hash(llave: str) -> str:
     return hashlib.sha256(llave.encode()).hexdigest()
 
 
-async def llave_actual(pool: Pool, authorization: Annotated[str, Header()] = "") -> LlaveActual:
+async def autenticar_llave(pool: asyncpg.Pool, authorization: str) -> LlaveActual:
     """Identifica al programa que llama. Un solo mensaje para todos los rechazos: quien no
     tiene una llave válida no se entera de por qué."""
     tipo, _, llave = authorization.partition(" ")
@@ -82,6 +82,10 @@ async def llave_actual(pool: Pool, authorization: Annotated[str, Header()] = "")
         cliente_nombre=fila["cliente_nombre"],
         cliente_slug=fila["cliente_slug"],
     )
+
+
+async def llave_actual(pool: Pool, authorization: Annotated[str, Header()] = "") -> LlaveActual:
+    return await autenticar_llave(pool, authorization)
 
 
 @router.get("/v1/llave")
