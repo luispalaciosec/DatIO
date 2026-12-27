@@ -8,13 +8,14 @@ Que un agente como Claude consulte los resultados de un cliente sin que nadie co
 
 ## Qué se construye
 
-`https://api.datio.work/mcp`, con cinco herramientas. La credencial es una llave de cliente.
+`https://api.datio.work/mcp`, con seis herramientas. La credencial es una llave de cliente.
 
 | Herramienta | Responde | Permiso |
 |---|---|---|
 | `list_clients` | El cliente de la llave, sus redes, métricas y fechas con datos | Cualquiera |
 | `get_metrics` | Cifras de una red en un período, comparadas o por día, semana o mes | `read:metricas` |
 | `get_report` | Resumen de un mes: cifras, metas y mejores publicaciones | `read:reporte` |
+| `list_posts` | Cada publicación de una red con su enlace y sus cifras como número (agregada el 2026-12-27) | `read:metricas` |
 | `list_alerts` | Alertas de las cuentas del cliente, sin el detalle técnico | `read:alertas` |
 | `compare_competitors` | La marca frente a su competencia | `read:competencia` |
 
@@ -24,6 +25,10 @@ Que un agente como Claude consulte los resultados de un cliente sin que nadie co
 - Las consultas son las del asistente (`api/asistente/`): solo lo que muestra el reporte del cliente,
   con las mismas cifras. DatIO no llama a ninguna IA.
 - El texto de las publicaciones no se entrega: lo escriben terceros y puede traer instrucciones.
+  `list_posts` sí da el enlace, solo si tiene la forma de un enlace normal.
+- `list_posts` da todas las cifras guardadas de cada publicación, no solo las del reporte.
+- Tiempo de visualización de reels: la documentación de Meta no dice la unidad y se guarda como
+  milisegundos. Hay que comprobarlo con un reel real. **El seed de métricas se aplica antes de desplegar.**
 - Sin sesiones ni lotes. 120 consultas por minuto y por llave.
 - Un fallo interno responde un mensaje genérico y avisa al equipo por correo.
 

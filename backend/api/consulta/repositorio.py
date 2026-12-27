@@ -311,12 +311,12 @@ class RepositorioConsulta:
             """
             WITH ult AS (
                 SELECT DISTINCT ON (publicacion_id, metrica_codigo)
-                       publicacion_id, metrica_codigo, valor
+                       publicacion_id, metrica_codigo, valor, fecha_snapshot
                 FROM   fct_publicacion_diaria
                 ORDER  BY publicacion_id, metrica_codigo, fecha_snapshot DESC
             )
             SELECT p.id, p.id_externo, p.tipo, p.publicado_en, p.permalink, p.caption,
-                   p.thumbnail_url,
+                   p.thumbnail_url, max(u.fecha_snapshot) AS medida_en,
                    COALESCE(jsonb_object_agg(u.metrica_codigo, u.valor)
                             FILTER (WHERE u.metrica_codigo IS NOT NULL), '{}'::jsonb) AS metricas
             FROM   dim_publicacion p
