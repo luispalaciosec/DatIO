@@ -9,6 +9,7 @@ from datetime import date, timedelta
 from typing import Any
 
 import asyncpg
+import httpx
 
 from api.alertas.repositorio import RepositorioAlertas
 from api.config import Configuracion
@@ -27,6 +28,7 @@ COLOR_DEFECTO = "#0EA5E9"
 @dataclass
 class ResultadoEnvio:
     cliente: str
+    # 'incierto': el correo se entregó al proveedor y no hubo respuesta; pudo haber salido.
     # 'enviado' | 'error' | 'pdf_invalido' | 'sin_destinatarios' | 'ya_enviado'.
     # 'pdf_invalido' y 'error' se registran en envios_reporte.estado (TEXT sin CHECK) y no
     # cuentan como enviados: el cron reintenta al día siguiente dentro de DIAS_DE_ENVIO.
@@ -100,6 +102,7 @@ async def enviar_reporte(
     # Orden obligatorio: PDF → validación → narrativa → envío. Cualquier fallo antes del envío
     # deja al cliente sin correo (nunca se adjunta una pantalla de error).
     token: str | None = None
+    entregando = False
     try:
         token = render.emitir_token_render(config, cliente_id, instancia["id"])
         pdf = await render.generar_pdf(
@@ -111,6 +114,7 @@ async def enviar_reporte(
         # Segunda barrera, por si generar_pdf se reemplaza o cambia: al menos una hoja entera.
         render.validar_pdf(pdf, 1)
         secciones = await resumen_del_mes(pool, config, instancia, desde, hasta)
+        entregando = True
         ok, error = await enviar(
             config,
             para,
@@ -131,7 +135,16 @@ async def enviar_reporte(
             render.sin_token(str(e), token),
         )
         estado, error = "error", f"falla interna ({type(e).__name__})"
-    await repo.registrar_envio(instancia["id"], desde, para, automatico, estado, error)
+        if (
+            entregando
+            and isinstance(e, httpx.TransportError)
+            and not isinstance(e, httpx.ConnectError | httpx.ConnectTimeout | httpx.PoolTimeout)
+        ):
+            estado = "incierto"
+            error = "El servicio de correo no respondió: puede que el reporte sí haya salido"
+    await repo.registrar_envio(
+        instancia["id"], desde, para, automatico, estado, error, al_cliente=destinatarios is None
+    )
     if estado != "enviado":
         capturar_fallo_envio(cliente, mes, error)
         if automatico:
