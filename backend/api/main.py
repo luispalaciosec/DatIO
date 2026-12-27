@@ -26,6 +26,7 @@ from api.genoma.router import router as router_genoma
 from api.llaves.router import router as router_llaves
 from api.mcp.servidor import crear_mcp
 from api.metas.router import router as router_metas
+from api.notas.router import router as router_notas
 from api.observabilidad import iniciar_sentry
 from api.pdf.router import router as router_pdf
 from api.seguridad import CabecerasSeguridad, LimitePeticiones
@@ -69,6 +70,7 @@ def crear_app(config: Configuracion | None = None) -> FastAPI:
     app.include_router(router_comentarios)
     app.include_router(router_asistente)
     app.include_router(router_llaves)
+    app.include_router(router_notas)
     app.router.routes.append(ruta_mcp)
     # Orden: el último add_middleware es el más externo. CORS afuera para que las respuestas
     # 429 y las cabeceras también lleven Access-Control-*.

@@ -1,7 +1,7 @@
 """Servidor MCP de lectura: permisos, aislamiento, herramientas y protocolo."""
 
 import json
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 import asyncpg
@@ -10,7 +10,6 @@ import pytest
 
 from api.alertas.repositorio import RepositorioAlertas
 from api.llaves import repositorio as mod_llaves
-from api.main import crear_app
 from api.mcp import servidor as mod_servidor
 from tests.conftest import ClientePrueba, Escenario, requiere_db, token_para
 
@@ -18,16 +17,6 @@ pytestmark = requiere_db
 TODOS = ["read:metricas", "read:reporte", "read:alertas", "read:competencia"]
 NOVIEMBRE = {"desde": "2026-11-01", "hasta": "2026-11-30"}
 Llamar = Callable[..., Awaitable[dict[str, Any]]]
-
-
-@pytest.fixture
-async def http(config) -> AsyncIterator[httpx.AsyncClient]:  # type: ignore[no-untyped-def]
-    app = crear_app(config)
-    async with app.router.lifespan_context(app):
-        async with httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="http://test"
-        ) as cliente:
-            yield cliente
 
 
 async def _llave(
@@ -62,7 +51,9 @@ async def _rpc(
     )
 
 
-async def _usar(http: httpx.AsyncClient, llave: str, nombre: str, **args: Any) -> dict[str, Any]:
+async def _usar(
+    http: httpx.AsyncClient, llave: str, herramienta: str, /, **args: Any
+) -> dict[str, Any]:
     r = await _rpc(
         http,
         llave,
@@ -70,26 +61,26 @@ async def _usar(http: httpx.AsyncClient, llave: str, nombre: str, **args: Any) -
             "jsonrpc": "2.0",
             "id": 1,
             "method": "tools/call",
-            "params": {"name": nombre, "arguments": args},
+            "params": {"name": herramienta, "arguments": args},
         },
     )
     assert r.status_code == 200, r.text
     return dict(r.json()["result"])
 
 
-async def _error(http: httpx.AsyncClient, llave: str, nombre: str, **args: Any) -> str:
-    r = await _usar(http, llave, nombre, **args)
+async def _error(http: httpx.AsyncClient, llave: str, herramienta: str, /, **args: Any) -> str:
+    r = await _usar(http, llave, herramienta, **args)
     assert r["isError"] is True, r
     return str(r["content"][0]["text"])
 
 
-async def test_lista_herramientas_de_solo_lectura(
+async def test_lista_herramientas(
     http: httpx.AsyncClient, pool: asyncpg.Pool, cliente_a: ClientePrueba, usuario_equipo: str
 ) -> None:
     llave = await _llave(http, pool, cliente_a, usuario_equipo)
     r = await _rpc(http, llave, {"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
     herramientas = {h["name"]: h for h in r.json()["result"]["tools"]}
-    assert set(herramientas) == {
+    lectura = {
         "list_clients",
         "get_metrics",
         "get_report",
@@ -97,9 +88,12 @@ async def test_lista_herramientas_de_solo_lectura(
         "list_alerts",
         "compare_competitors",
     }
-    for h in herramientas.values():
-        assert h["annotations"]["readOnlyHint"] is True
-        assert "Nivel 0" in h["description"] and "Ejemplo" in h["description"]
+    escritura = {"create_alert", "add_report_note", "add_competitor"}
+    assert set(herramientas) == lectura | escritura
+    for nombre, h in herramientas.items():
+        lee = nombre in lectura
+        assert h["annotations"]["readOnlyHint"] is lee
+        assert f"Nivel {0 if lee else 1}" in h["description"] and "Ejemplo" in h["description"]
         # El cliente sale de la llave: ninguna herramienta lo recibe.
         assert not {"cliente", "cliente_id", "slug"} & set(h["inputSchema"].get("properties", {}))
 
