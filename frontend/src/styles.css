@@ -703,3 +703,31 @@ p.nota-texto { font-size: 14px; color: var(--gris-700); }
 .llave-nueva .aviso-ok { color: #166534; }
 .llave-copiar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .llave-copiar .boton-pdf { align-self: center; }
+
+/* Envíos propuestos por un agente (arriba en «Alertas») */
+.por-aprobar { margin-bottom: 32px; }
+.por-aprobar-estado .aviso { margin: 0 0 16px; }
+.por-aprobar h2, .alertas-encabezado h2 { margin: 0; font-size: 18px; font-weight: 400; }
+.alertas-encabezado { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 12px; }
+.por-aprobar ul { list-style: none; margin: 0; padding: 0; }
+.por-aprobar > ul { display: grid; gap: 12px; margin-top: 12px; }
+.por-aprobar > ul > li { padding: 20px 24px; }
+.por-aprobar h3 { margin: 0; font-size: 16px; font-weight: 500; text-wrap: balance; }
+.por-aprobar dl { display: grid; gap: 10px; margin: 14px 0 0; font-size: 14px; }
+.por-aprobar dl > div { display: flex; flex-wrap: wrap; gap: 0 12px; }
+.por-aprobar dt { flex: 0 0 170px; color: var(--gris-700); }
+.por-aprobar dd { flex: 1 1 220px; max-width: 70ch; margin: 0; overflow-wrap: anywhere; }
+.por-aprobar dd li + li { margin-top: 4px; }
+.por-aprobar-motivo { white-space: pre-line; }
+.por-aprobar-repetido { margin: 14px 0 0; padding: 10px 14px; border-radius: var(--radio-sm); background: #fef3c7; color: #78350f; font-size: 14px; }
+.por-aprobar-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 18px; font-size: 13px; }
+.por-aprobar [aria-disabled="true"] { cursor: wait; opacity: .55; }
+.por-aprobar .enviando[aria-disabled="true"] { opacity: 1; }
+.por-aprobar-vencida { margin: 18px 0 0; font-size: 14px; font-weight: 500; color: var(--color-secundario); }
+.por-aprobar-progreso { margin: 12px 0 0; font-size: 14px; }
+.por-aprobar-progreso:empty { margin: 0; }
+.por-aprobar :focus-visible, .por-aprobar-estado:focus-visible { outline: 2px solid var(--color-secundario); outline-offset: 3px; }
+@media (pointer: coarse) {
+  .por-aprobar-acciones > * { min-height: 44px; }
+  .por-aprobar-acciones .enlace { display: inline-flex; align-items: center; }
+}

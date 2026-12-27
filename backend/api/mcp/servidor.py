@@ -46,6 +46,7 @@ from api.llaves.router import LlaveActual, autenticar_llave
 from api.mcp import escritura
 from api.mcp.escritura import EscrituraRechazadaError, Hecho
 from api.prediccion.pacing import limites_mes
+from api.propuestas import servicio as propuestas
 from api.reportes.repositorio import RepositorioReportes
 
 FORMATO = (
@@ -66,6 +67,7 @@ NOMBRE_PERMISO = {
     "write:alertas": "Crear alertas",
     "write:notas": "Escribir notas",
     "write:competencia": "Agregar competidores",
+    "write:propuestas": "Proponer envíos",
 }
 CODIGO_ERROR = {401: "no_autorizado", 429: "limite_excedido"}
 LECTURA = ToolAnnotations(read_only_hint=True, open_world_hint=False)
@@ -473,6 +475,46 @@ async def add_competitor(
         return _escrito(h, "la pestaña «Competidores» de la ficha del cliente")
 
 
+class Propuesto(BaseModel):
+    id: int
+    repetida: bool
+    estado: str
+    enlace: str
+    mensaje: str
+
+
+async def propose_report_send(
+    ctx: Context[Any, Any],
+    mes: Annotated[Mes, Field(description="Mes ya terminado, AAAA-MM")],
+    motivo: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=5, max_length=300),
+        Field(description="Por qué enviarlo. Lo lee quien aprueba"),
+    ],
+    clave_unica: ClaveUnica = None,
+) -> Propuesto:
+    """Propone enviar por correo el reporte de un mes al cliente. No envía nada: alguien del equipo
+    lo aprueba en DatIO antes de 24 horas. Los destinatarios son los usuarios del cliente y no se
+    eligen aquí. Nivel 3 (lo aprueba una persona). Ejemplo: propose_report_send(mes="2026-11",
+    motivo="La gerencia lo pidió para la reunión del lunes")."""
+    async with _peticion(ctx, "propose_report_send", "write:propuestas") as p:
+        h = await propuestas.proponer(
+            p.pool, p.config, p.llave, date.fromisoformat(f"{mes}-01"), motivo, clave_unica
+        )
+        estado = await propuestas.estado_de(p.pool, h.id)
+        return Propuesto(
+            id=h.id,
+            repetida=h.repetida,
+            estado=estado,
+            enlace=propuestas.enlace(p.config),
+            mensaje=(
+                "Todavía no se envía nada. Alguien del equipo debe aprobarlo en DatIO."
+                if estado == "pendiente_de_aprobacion"
+                else f"Esta propuesta ya no está pendiente: {estado}."
+            ),
+        )
+
+
 def _error_http(e: HTTPException) -> JSONResponse:
     return JSONResponse(
         {
@@ -534,7 +576,7 @@ def crear_mcp(config: Configuracion) -> tuple[Route, AbstractAsyncContextManager
     servidor = MCPServer("DatIO", version="1.0.0", instructions=INSTRUCCIONES, log_level=None)
     for f in (list_clients, get_metrics, get_report, list_alerts, compare_competitors):
         servidor.tool(annotations=LECTURA)(f)
-    for g in (create_alert, add_report_note, add_competitor):
+    for g in (create_alert, add_report_note, add_competitor, propose_report_send):
         servidor.tool(annotations=ESCRITURA)(g)
     app = servidor.streamable_http_app(
         stateless_http=True,

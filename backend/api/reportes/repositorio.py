@@ -194,7 +194,9 @@ class RepositorioReportes:
         return bool(
             await self._pool.fetchval(
                 "SELECT 1 FROM envios_reporte WHERE instancia_id = $1 AND periodo = $2 "
-                "AND automatico AND estado = 'enviado' LIMIT 1",
+                "AND ((estado = 'enviado' AND (automatico OR al_cliente)) "
+                # Sin confirmar y a mano: la persona quedó en verificarlo con el cliente.
+                "OR (estado = 'incierto' AND al_cliente AND NOT automatico)) LIMIT 1",
                 instancia_id,
                 periodo,
             )
@@ -208,16 +210,18 @@ class RepositorioReportes:
         automatico: bool,
         estado: str,
         error: str | None,
+        al_cliente: bool,
     ) -> None:
         await self._pool.execute(
             "INSERT INTO envios_reporte (instancia_id, periodo, destinatarios, automatico, estado, "
-            "error) VALUES ($1, $2, $3, $4, $5, $6)",
+            "error, al_cliente) VALUES ($1, $2, $3, $4, $5, $6, $7)",
             instancia_id,
             periodo,
             destinatarios,
             automatico,
             estado,
             error,
+            al_cliente,
         )
 
     async def envios(self, cliente_id: int, limite: int = 12) -> list[dict[str, Any]]:

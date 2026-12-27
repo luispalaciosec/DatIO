@@ -33,6 +33,7 @@ Permiso = Literal[
     "write:alertas",
     "write:notas",
     "write:competencia",
+    "write:propuestas",
 ]
 
 router = APIRouter(tags=["llaves"])

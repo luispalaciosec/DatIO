@@ -25,6 +25,8 @@ Conexion = asyncpg.Connection | PoolConnectionProxy
 _VIGENTE = {
     "alerta": "SELECT EXISTS (SELECT 1 FROM alertas WHERE id = $1 AND NOT resuelta)",
     "nota": "SELECT EXISTS (SELECT 1 FROM notas_cliente WHERE id = $1)",
+    "propuesta": "SELECT EXISTS (SELECT 1 FROM propuestas_envio WHERE id = $1 "
+    "AND estado = 'pendiente' AND vence_en > NOW())",
     "competidor": "SELECT EXISTS (SELECT 1 FROM cliente_competidores WHERE id = $1)",
 }
 
@@ -39,33 +41,45 @@ class Hecho:
     repetida: bool
 
 
-async def _registrar(
+def _huella(accion: str, contenido: dict[str, Any]) -> str:
+    texto = json.dumps([accion, contenido], ensure_ascii=False, sort_keys=True, default=str)
+    return hashlib.sha256(texto.encode()).hexdigest()
+
+
+async def registrar(
     con: Conexion,
-    llave: LlaveActual,
+    *,
+    cliente_id: int,
+    llave_id: int | None,
+    persona: str,
+    canal: str,
     accion: str,
     entidad: str,
     entidad_id: int,
     contenido: dict[str, Any],
-    clave_unica: str | None,
-    huella: str,
+    nivel: int,
+    aprobada_por: str | None = None,
+    clave_unica: str | None = None,
 ) -> None:
     await con.execute(
         """
         INSERT INTO auditoria (cliente_id, llave_id, persona, canal, accion, entidad, entidad_id,
-                               despues, nivel, peticion_id, clave_unica, huella)
-        VALUES ($1, $2, $3, 'mcp', $4, $5, $6, $7::jsonb, $8, $9, $10, $11)
+                               despues, nivel, aprobada_por, peticion_id, clave_unica, huella)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11, $12, $13)
         """,
-        llave.cliente_id,
-        llave.id,
-        llave.creada_por,
+        cliente_id,
+        llave_id,
+        persona,
+        canal,
         accion,
         entidad,
         entidad_id,
         json.dumps(contenido, ensure_ascii=False, default=str),
-        NIVEL,
+        nivel,
+        aprobada_por,
         uuid.uuid4(),
         clave_unica,
-        huella,
+        _huella(accion, contenido),
     )
 
 
@@ -91,7 +105,7 @@ async def _anterior(
     return int(fila["entidad_id"])
 
 
-async def _escribir(
+async def escribir(
     pool: asyncpg.Pool,
     llave: LlaveActual,
     accion: str,
@@ -99,9 +113,9 @@ async def _escribir(
     contenido: dict[str, Any],
     clave_unica: str | None,
     crear: Callable[[Conexion], Awaitable[int]],
+    nivel: int = NIVEL,
 ) -> Hecho:
-    texto = json.dumps([accion, contenido], ensure_ascii=False, sort_keys=True, default=str)
-    huella = hashlib.sha256(texto.encode()).hexdigest()
+    huella = _huella(accion, contenido)
     async with pool.acquire() as con, con.transaction():
         # Una escritura a la vez por cliente: sin esto, dos órdenes simultáneas se saltarían
         # los topes y el control de repetidos.
@@ -121,7 +135,19 @@ async def _escribir(
                 f"Esta llave ya hizo {LIMITE_MINUTO} cambios en el último minuto. Espera un minuto."
             )
         nuevo = await crear(con)
-        await _registrar(con, llave, accion, entidad, nuevo, contenido, clave_unica, huella)
+        await registrar(
+            con,
+            cliente_id=llave.cliente_id,
+            llave_id=llave.id,
+            persona=llave.creada_por,
+            canal="mcp",
+            accion=accion,
+            entidad=entidad,
+            entidad_id=nuevo,
+            contenido=contenido,
+            nivel=nivel,
+            clave_unica=clave_unica,
+        )
         return Hecho(nuevo, repetida=False)
 
 
@@ -161,7 +187,7 @@ async def crear_alerta(
         return int(nuevo)
 
     contenido = {"titulo": titulo, "severidad": severidad, "detalle": detalle, "red": red}
-    return await _escribir(pool, llave, "create_alert", "alerta", contenido, clave_unica, crear)
+    return await escribir(pool, llave, "create_alert", "alerta", contenido, clave_unica, crear)
 
 
 async def agregar_nota(
@@ -188,7 +214,7 @@ async def agregar_nota(
         return int(nuevo)
 
     contenido = {"texto": texto, "mes": mes, "red": red}
-    return await _escribir(pool, llave, "add_report_note", "nota", contenido, clave_unica, crear)
+    return await escribir(pool, llave, "add_report_note", "nota", contenido, clave_unica, crear)
 
 
 async def agregar_competidor(
@@ -227,6 +253,6 @@ async def agregar_competidor(
         return int(nuevo)
 
     contenido = {"nombre": nombre, "red": red, "usuario": handle}
-    return await _escribir(
+    return await escribir(
         pool, llave, "add_competitor", "competidor", contenido, clave_unica, crear
     )
