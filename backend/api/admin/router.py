@@ -320,7 +320,7 @@ class CompetidorCambios(BaseModel):
     orden: int | None = Field(default=None, ge=0, le=1000)
 
 
-def _normalizar_handle(plataforma: str, handle: str) -> str:
+def normalizar_handle(plataforma: str, handle: str) -> str:
     h = handle.strip()
     if plataforma in ("meta_ig", "tiktok"):
         h = h.lstrip("@")
@@ -370,7 +370,7 @@ async def crear_competidor(
 ) -> dict[str, Any]:
     if await repo.cliente(cliente_id) is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Cliente no encontrado")
-    handle = _normalizar_handle(cuerpo.plataforma, cuerpo.handle)
+    handle = normalizar_handle(cuerpo.plataforma, cuerpo.handle)
     try:
         cid = await repo.crear_competidor(
             cliente_id,
@@ -394,7 +394,7 @@ async def editar_competidor(
         plataforma = await repo.plataforma_competidor(competidor_id)
         if plataforma is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Competidor no encontrado")
-        cambios["handle"] = _normalizar_handle(plataforma, cambios["handle"])
+        cambios["handle"] = normalizar_handle(plataforma, cambios["handle"])
     await repo.actualizar_competidor(competidor_id, cambios)
     return {"estado": "ok"}
 

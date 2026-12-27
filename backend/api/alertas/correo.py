@@ -19,6 +19,7 @@ NOMBRE_TIPO = {
     "comercial": "CRM",
     "meta": "Meta",
     "comentarios": "Comentarios",
+    "agente": "Creada por agente",
 }
 
 

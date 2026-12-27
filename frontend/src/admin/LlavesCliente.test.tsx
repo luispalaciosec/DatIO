@@ -14,7 +14,10 @@ const revocada = { ...base, id: 2, nombre: "Vieja", estado: "revocada", revocada
 const con = (llaves: unknown[], bloqueo: string | null = null) => vi.spyOn(api.admin, "llaves").mockResolvedValue({ llaves, bloqueo } as never);
 const LLAVE = "datio_una-llave-completa";
 
-beforeEach(() => { con([activa, revocada]); });
+const cambio = { id: 9, creada_en: "2026-12-27T15:00:00Z", accion: "add_report_note", persona: "equipo@geeks.test", llave: "n8n", resumen: "El pico fue por el sorteo" };
+const cambios = (lista: unknown[]) => vi.spyOn(api.admin, "cambios").mockResolvedValue(lista as never);
+
+beforeEach(() => { con([activa, revocada]); cambios([]); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 async function crearUna() {
@@ -69,7 +72,7 @@ test("pide al menos un permiso y muestra el error del servidor junto al formular
   fireEvent.submit(form);
   expect((await within(form).findByRole("alert")).textContent).toMatch(/al menos/);
   expect(crear).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByLabelText("Alertas"));
+  fireEvent.click(within(screen.getByRole("group", { name: "Qué puede leer" })).getByLabelText("Alertas"));
   fireEvent.submit(form);
   await waitFor(() => expect(within(form).getByRole("alert").textContent).toBe("Falló"));
 });
@@ -105,4 +108,39 @@ test("si algo falla, vuelve a leer la lista: puede haber cambiado", async () => 
   fireEvent.click(boton);
   expect((await screen.findByRole("alert")).textContent).toMatch(/ya revocada/);
   expect(screen.queryByRole("button", { name: "Revocar la llave n8n" })).toBeNull();
+});
+
+test("los permisos de escritura empiezan desmarcados y se piden aparte", async () => {
+  const crear = vi.spyOn(api.admin, "llaveCrear").mockResolvedValue({ id: 3, llave: LLAVE, vence_en: base.vence_en });
+  render(<LlavesCliente clienteId={7} />);
+  const grupo = await screen.findByRole("group", { name: "Qué puede escribir" });
+  const casillas = within(grupo).getAllByRole("checkbox") as HTMLInputElement[];
+  expect(casillas.map((c) => c.checked)).toEqual([false, false, false]);
+  fireEvent.click(within(grupo).getByLabelText("Notas internas"));
+  await crearUna();
+  expect(crear).toHaveBeenCalledWith(7, { nombre: "Claude de Luis", permisos: ["read:metricas", "read:reporte", "write:notas"] });
+});
+
+test("muestra qué lee y escribe cada llave, y los cambios que hizo", async () => {
+  con([{ ...activa, permisos: ["read:metricas", "write:alertas"] }, { ...activa, id: 4, nombre: "Solo notas", permisos: ["write:notas"] }]);
+  cambios([cambio]);
+  render(<LlavesCliente clienteId={7} />);
+  await screen.findByText(/Lee: Métricas · Escribe: Alertas · Creada por/);
+  expect(screen.getByText(/^Escribe: Notas internas · Creada por/)).toBeTruthy();
+  const lista = await screen.findByRole("list", { name: "Últimos cambios hechos con las llaves" });
+  expect(within(lista).getByText("Nota agregada")).toBeTruthy();
+  expect(within(lista).getByText(/El pico fue por el sorteo/)).toBeTruthy();
+  expect(within(lista).getByText(/n8n/)).toBeTruthy();
+  expect(screen.queryByText(/20 más recientes/)).toBeNull();
+  cleanup();
+  cambios(Array.from({ length: 20 }, (_, i) => ({ ...cambio, id: i })));
+  render(<LlavesCliente clienteId={7} />);
+  await screen.findByText(/20 más recientes/);
+});
+
+test("si el registro de cambios no carga, lo dice sin esconder las llaves", async () => {
+  vi.spyOn(api.admin, "cambios").mockRejectedValue(new ErrorApi(500, "Falló"));
+  render(<LlavesCliente clienteId={7} />);
+  await screen.findByText(/No se pudo leer el registro/);
+  expect(screen.getByRole("button", { name: "Revocar la llave n8n" })).toBeTruthy();
 });

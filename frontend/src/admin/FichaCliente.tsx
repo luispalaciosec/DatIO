@@ -5,6 +5,7 @@ import type { EmpresaCrm, EvaluacionCrm, ActivoConexion, Catalogos, ClienteDetal
 import { supabase } from "../lib/supabase";
 import { EditorReporte } from "./EditorReporte";
 import { LlavesCliente } from "./LlavesCliente";
+import { NotasCliente } from "./NotasCliente";
 import { MetasCliente } from "./MetasCliente";
 
 export function FichaCliente() {
@@ -28,9 +29,9 @@ export function FichaCliente() {
       <div className="encabezado">
         <h1>{cliente.nombre}<small><Link to={`/${cliente.slug}`}>/{cliente.slug}</Link> · {cliente.sector ?? "sin sector"}{!cliente.activo && " · inactivo"}</small></h1>
         <div className="subtabs">
-          {(["datos", "marca", "cuentas", "competidores", "metas", "usuarios", "reporte", "llaves"] as const).map((p) => (
+          {(["datos", "marca", "cuentas", "competidores", "metas", "usuarios", "reporte", "notas", "llaves"] as const).map((p) => (
             <a key={p} href="#" className={pestana === p ? "activa" : ""} onClick={(e) => { e.preventDefault(); setPestana(p); }}>
-              {{ datos: "Datos", marca: "Marca", cuentas: `Cuentas (${cliente.cuentas.length})`, competidores: `Competidores (${cliente.competidores.length})`, metas: "Metas", usuarios: `Usuarios (${cliente.usuarios.length})`, reporte: "Reporte", llaves: "Llaves" }[p]}
+              {{ datos: "Datos", marca: "Marca", cuentas: `Cuentas (${cliente.cuentas.length})`, competidores: `Competidores (${cliente.competidores.length})`, metas: "Metas", usuarios: `Usuarios (${cliente.usuarios.length})`, reporte: "Reporte", notas: "Notas", llaves: "Llaves" }[p]}
             </a>
           ))}
         </div>
@@ -43,12 +44,13 @@ export function FichaCliente() {
       {pestana === "metas" && <MetasCliente clienteId={cliente.id} />}
       {pestana === "usuarios" && <UsuariosCliente cliente={cliente} alGuardar={cargar} />}
       {pestana === "reporte" && <EditorReporte cliente={cliente} />}
+      {pestana === "notas" && <NotasCliente clienteId={cliente.id} />}
       {pestana === "llaves" && <LlavesCliente clienteId={cliente.id} />}
     </div>
   );
 }
 
-type Pestana = "datos" | "marca" | "cuentas" | "competidores" | "metas" | "usuarios" | "reporte" | "llaves";
+type Pestana = "datos" | "marca" | "cuentas" | "competidores" | "metas" | "usuarios" | "reporte" | "notas" | "llaves";
 
 /** Checklist de alta: qué falta para que el cliente pueda usar su reporte. Se oculta al completarse. */
 function PuestaEnMarcha({ cliente, irA }: { cliente: ClienteDetalle; irA: (p: Pestana) => void }) {

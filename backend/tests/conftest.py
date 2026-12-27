@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 
 import asyncpg
+import httpx
 import jwt
 import pytest
 
@@ -44,6 +45,19 @@ async def pool(config: Configuracion) -> AsyncIterator[asyncpg.Pool]:
     p = await crear_pool(config.database_url)
     yield p
     await p.close()
+
+
+@pytest.fixture
+async def http(config: Configuracion) -> AsyncIterator[httpx.AsyncClient]:
+    """La API completa, con su ciclo de vida: el servidor MCP lo necesita."""
+    from api.main import crear_app
+
+    app = crear_app(config)
+    async with app.router.lifespan_context(app):
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://test"
+        ) as cliente:
+            yield cliente
 
 
 @dataclass

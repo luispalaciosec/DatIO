@@ -1,5 +1,5 @@
 import { supabase } from "./supabase";
-import type { RespuestaAsistente, ComentarioPendiente, EtiquetasComentario, MarcaComentarios, RevisionComentarios, LlavesDeCliente, MetasDeCliente, GastosMes, EtiquetasGenoma, MarcaGenoma, RevisionGenoma, EstructuraReporte, ResultadoInvitacion, CatalogoPlataforma, ConsultaDatos, ResultadoDatos, EmpresaCrm, EvaluacionCrm, DisparoCrm,
+import type { CambioDeAgente, NotaCliente, RespuestaAsistente, ComentarioPendiente, EtiquetasComentario, MarcaComentarios, RevisionComentarios, LlavesDeCliente, MetasDeCliente, GastosMes, EtiquetasGenoma, MarcaGenoma, RevisionGenoma, EstructuraReporte, ResultadoInvitacion, CatalogoPlataforma, ConsultaDatos, ResultadoDatos, EmpresaCrm, EvaluacionCrm, DisparoCrm,
   ActivoConexion, Conexion, Captura, Catalogos, ClienteAdmin, ClienteDetalle, Rango, Reporte, RespuestaConsulta, TemaAdmin, UsuarioAdmin, AlertaAdmin,
 } from "./tipos";
 
@@ -114,6 +114,9 @@ export const api = {
     metaCambiar: (id: number, meta: number, valor: number) =>
       llamar<{ estado: string }>(`/admin/clientes/${id}/metas/${meta}`, { method: "PUT", body: JSON.stringify({ valor }) }),
     metaEliminar: (id: number, meta: number) => llamar<{ estado: string }>(`/admin/clientes/${id}/metas/${meta}`, { method: "DELETE" }),
+    notas: (id: number) => llamar<NotaCliente[]>(`/admin/clientes/${id}/notas`),
+    notaBorrar: (id: number, nota: number) => llamar<{ estado: string }>(`/admin/clientes/${id}/notas/${nota}`, { method: "DELETE" }),
+    cambios: (id: number) => llamar<CambioDeAgente[]>(`/admin/clientes/${id}/cambios`),
     llaves: (id: number) => llamar<LlavesDeCliente>(`/admin/clientes/${id}/llaves`),
     llaveCrear: (id: number, cuerpo: { nombre: string; permisos: string[] }) =>
       llamar<{ id: number; llave: string; vence_en: string }>(`/admin/clientes/${id}/llaves`, { method: "POST", body: JSON.stringify(cuerpo) }),

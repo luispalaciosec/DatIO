@@ -25,7 +25,15 @@ BLOQUEO = (
     "Si es financiero, sus llaves necesitan la autorización de la dirección."
 )
 INACTIVO = "Este cliente está inactivo. Actívalo en «Datos» para crear llaves."
-Permiso = Literal["read:metricas", "read:reporte", "read:alertas", "read:competencia"]
+Permiso = Literal[
+    "read:metricas",
+    "read:reporte",
+    "read:alertas",
+    "read:competencia",
+    "write:alertas",
+    "write:notas",
+    "write:competencia",
+]
 
 router = APIRouter(tags=["llaves"])
 Equipo = Annotated[UsuarioActual, Depends(usuario_equipo)]
@@ -41,6 +49,7 @@ class LlaveNueva(BaseModel):
 class LlaveActual:
     id: int
     nombre: str
+    creada_por: str
     permisos: tuple[str, ...]
     vence_en: datetime
     cliente_id: int
@@ -76,6 +85,7 @@ async def autenticar_llave(pool: asyncpg.Pool, authorization: str) -> LlaveActua
     return LlaveActual(
         id=fila["id"],
         nombre=fila["nombre"],
+        creada_por=fila["creada_por"],
         permisos=tuple(fila["permisos"]),
         vence_en=fila["vence_en"],
         cliente_id=fila["cliente_id"],

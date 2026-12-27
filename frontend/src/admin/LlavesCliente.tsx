@@ -1,12 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ErrorApi } from "../lib/api";
-import type { LlaveApi, LlavesDeCliente } from "../lib/tipos";
+import type { CambioDeAgente, LlaveApi, LlavesDeCliente } from "../lib/tipos";
 
 const FALTA_NOMBRE = "Escribe un nombre para reconocer la llave.";
 const PERMISOS: Array<[string, string]> = [
   ["read:metricas", "Métricas"], ["read:reporte", "Reporte"], ["read:alertas", "Alertas"], ["read:competencia", "Competencia"],
 ];
-const NOMBRE_PERMISO = Object.fromEntries(PERMISOS);
+const PERMISOS_ESCRITURA: Array<[string, string]> = [
+  ["write:alertas", "Alertas"], ["write:notas", "Notas internas"], ["write:competencia", "Competidores"],
+];
+const NOMBRE_PERMISO = Object.fromEntries([...PERMISOS, ...PERMISOS_ESCRITURA]);
+const NOMBRE_ACCION: Record<string, string> = { create_alert: "Alerta creada", add_report_note: "Nota agregada", add_competitor: "Competidor agregado" };
+
+/** «Lee: Métricas · Escribe: Alertas», sin la parte que no tenga. */
+function alcance(permisos: string[]): string {
+  return ([["Lee", "read:"], ["Escribe", "write:"]] as const)
+    .map(([verbo, prefijo]) => [verbo, permisos.filter((p) => p.startsWith(prefijo)).map((p) => NOMBRE_PERMISO[p] ?? p).join(", ")])
+    .filter(([, lista]) => lista).map((par) => par.join(": ")).join(" · ");
+}
 const ESTADO = { activa: "Activa", suspendida: "Suspendida", vencida: "Vencida", revocada: "Revocada" };
 
 const fecha = (iso: string) => new Date(iso).toLocaleDateString("es-EC", { day: "numeric", month: "short", year: "numeric" });
@@ -50,7 +61,33 @@ function LlaveNueva({ llave, alCerrar }: { llave: string; alCerrar: () => void }
   );
 }
 
-// Llaves con las que un programa (Claude, n8n) lee los datos de este cliente. Solo equipo.
+/** Lo último que escribieron los agentes en este cliente. */
+function Cambios({ clienteId }: { clienteId: number }) {
+  const [cambios, setCambios] = useState<CambioDeAgente[] | null>(null);
+  const [fallo, setFallo] = useState(false);
+  useEffect(() => { api.admin.cambios(clienteId).then(setCambios).catch(() => setFallo(true)); }, [clienteId]);
+  if (fallo) return <p className="aviso" role="alert">No se pudo leer el registro de cambios. Recarga la página para intentarlo de nuevo.</p>;
+  if (!cambios?.length) return null;
+  return (
+    <section className="llaves-cambios">
+      <h3 id="cambios-titulo">Últimos cambios hechos con las llaves</h3>
+      <ul className="tarjeta gastos-lista" aria-labelledby="cambios-titulo">
+        {cambios.map((c) => (
+          <li key={c.id}>
+            <span>
+              <strong>{NOMBRE_ACCION[c.accion] ?? c.accion}</strong>
+              {c.resumen && <span className="nota-texto">{c.resumen}</span>}
+              <small>{new Date(c.creada_en).toLocaleString("es-EC", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}{c.llave && ` · Llave «${c.llave}»`}, de {c.persona}</small>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {cambios.length >= 20 && <p className="sutil">Se muestran los 20 más recientes.</p>}
+    </section>
+  );
+}
+
+// Llaves con las que un programa (Claude, n8n) lee o escribe datos de este cliente. Solo equipo.
 export function LlavesCliente({ clienteId }: { clienteId: number }) {
   const [datos, setDatos] = useState<LlavesDeCliente | null>(null);
   const [nueva, setNueva] = useState<string | null>(null);
@@ -74,7 +111,7 @@ export function LlavesCliente({ clienteId }: { clienteId: number }) {
     const permisos = campos.getAll("permiso").map(String);
     setAviso("");
     if (!nombre) { (form.elements.namedItem("nombre") as HTMLInputElement).focus(); return setError({ donde: "crear", texto: FALTA_NOMBRE }); }
-    if (!permisos.length) return setError({ donde: "crear", texto: "Marca al menos una cosa que la llave pueda leer." });
+    if (!permisos.length) return setError({ donde: "crear", texto: "Marca al menos un permiso." });
     setError(null); setOcupado(true);
     try {
       const { llave } = await api.admin.llaveCrear(clienteId, { nombre, permisos });
@@ -103,7 +140,7 @@ export function LlavesCliente({ clienteId }: { clienteId: number }) {
               <li key={l.id}>
                 <span>
                   <strong>{l.nombre}</strong> <code>{l.prefijo}…</code>
-                  <small>Lee: {l.permisos.map((p) => NOMBRE_PERMISO[p] ?? p).join(", ")} · Creada por {l.creada_por}</small>
+                  <small>{alcance(l.permisos)} · Creada por {l.creada_por}</small>
                   <small>{detalle(l)}</small>
                 </span>
                 <span className={`estado ${l.estado === "activa" ? "estado-ok" : ""}`}>{ESTADO[l.estado]}</span>
@@ -122,12 +159,20 @@ export function LlavesCliente({ clienteId }: { clienteId: number }) {
                 <label className="fila" key={codigo}><input type="checkbox" name="permiso" value={codigo} defaultChecked={codigo === "read:metricas"} /> {nombre}</label>
               ))}
             </fieldset>
+            <fieldset aria-describedby="llave-escritura">
+              <legend>Qué puede escribir</legend>
+              {PERMISOS_ESCRITURA.map(([codigo, nombre]) => (
+                <label className="fila" key={codigo}><input type="checkbox" name="permiso" value={codigo} /> {nombre}</label>
+              ))}
+              <p className="sutil" id="llave-escritura">Solo puede agregar: no edita ni borra lo que ya existe. Cada cambio queda registrado aquí. Los competidores también salen en el reporte del cliente y suman costo de captura.</p>
+            </fieldset>
             <button className="boton-pdf" disabled={ocupado}>Crear llave</button>
             {errorEn("crear")}
-            <p className="sutil">Sirve solo para este cliente y vence en 12 meses. Úsala con programas de confianza: quien la tenga puede leer estos datos.</p>
+            <p className="sutil">Sirve solo para este cliente y vence en 12 meses. Úsala con programas de confianza: quien la tenga podrá hacer todo lo que marques aquí.</p>
           </form>
         )}
       </div>
+      <Cambios clienteId={clienteId} />
     </div>
   );
 }

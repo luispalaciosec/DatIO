@@ -3,8 +3,8 @@ import { Link } from "react-router-dom";
 import { api, ErrorApi } from "../lib/api";
 import type { AlertaAdmin } from "../lib/tipos";
 
-const NOMBRE_TIPO: Record<string, string> = { anomalia: "Caída", oportunidad: "Oportunidad", operativa: "Operativa", comercial: "CRM", meta: "Meta" };
-const NOMBRE_RED: Record<string, string> = { meta_ig: "Instagram", meta_fb: "Facebook", linkedin: "LinkedIn", tiktok: "TikTok", youtube: "YouTube", ga4: "Sitio web", gsc: "Search Console", meta_ads: "Meta Ads", app_store: "App Store", google_play: "Google Play", prometio: "CRM PrometIO", hubspot: "CRM HubSpot", zoho: "CRM Zoho", google_negocio: "Google Negocio" };
+const NOMBRE_TIPO: Record<string, string> = { anomalia: "Caída", oportunidad: "Oportunidad", operativa: "Operativa", comercial: "CRM", meta: "Meta", agente: "Creada por agente" };
+export const NOMBRE_RED: Record<string, string> = { meta_ig: "Instagram", meta_fb: "Facebook", linkedin: "LinkedIn", tiktok: "TikTok", youtube: "YouTube", ga4: "Sitio web", gsc: "Search Console", meta_ads: "Meta Ads", app_store: "App Store", google_play: "Google Play", prometio: "CRM PrometIO", hubspot: "CRM HubSpot", zoho: "CRM Zoho", google_negocio: "Google Negocio" };
 
 export function Alertas() {
   const [alertas, setAlertas] = useState<AlertaAdmin[] | null>(null);
@@ -20,7 +20,7 @@ export function Alertas() {
   return (
     <div className="admin-cuerpo">
       <div className="encabezado">
-        <h1>Alertas<small>Caídas fuera de banda, oportunidades, problemas operativos y disparos al CRM detectados cada mañana. Se avisan por correo al equipo.</small></h1>
+        <h1>Alertas<small>Caídas fuera de banda, oportunidades, problemas operativos y disparos al CRM detectados cada mañana. Se avisan por correo al equipo, salvo las creadas por un agente.</small></h1>
         <div className="subtabs">
           <button className={abiertas ? "activa" : ""} onClick={() => setAbiertas(true)}>Abiertas</button>
           <button className={!abiertas ? "activa" : ""} onClick={() => setAbiertas(false)}>Todas</button>
@@ -35,11 +35,13 @@ export function Alertas() {
             <div key={a.id} className={`alerta-tarjeta sev-${a.severidad} ${a.resuelta ? "resuelta" : ""}`}>
               <div className="alerta-etiquetas">
                 <span className={`alerta-sev sev-${a.severidad}`}>{NOMBRE_TIPO[a.tipo] ?? a.tipo} · {a.severidad}</span>
+                {a.tipo === "agente" && a.cliente && <span className="sutil">{a.cliente}</span>}
                 {a.plataforma && <span className="sutil">{NOMBRE_RED[a.plataforma] ?? a.plataforma}</span>}
                 <span className="sutil">{new Date(a.creada_en).toLocaleString("es-EC", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
               </div>
               <div className="alerta-titulo">{a.titulo}</div>
               {a.detalle?.error ? <div className="alerta-detalle">{String(a.detalle.error)}</div> : null}
+              {a.tipo === "agente" && a.detalle?.texto ? <p className="nota-texto">{String(a.detalle.texto)}</p> : null}
               <div className="alerta-acciones">
                 {a.cliente_id && <Link to={`/admin/clientes/${a.cliente_id}`} className="enlace">Ficha del cliente</Link>}
                 <button type="button" className="enlace" onClick={() => resolver(a)}>{a.resuelta ? "Reabrir" : "Marcar resuelta"}</button>

@@ -96,7 +96,7 @@ class RepositorioLlaves:
             FROM   clientes c
             WHERE  l.hash = $1 AND c.id = l.cliente_id
               AND  l.revocada_en IS NULL AND l.vence_en > NOW() AND {_VIGENTE}
-            RETURNING l.id, l.nombre, l.permisos, l.vence_en, l.usos, l.cliente_id,
+            RETURNING l.id, l.nombre, l.creada_por, l.permisos, l.vence_en, l.usos, l.cliente_id,
                       c.nombre AS cliente_nombre, c.slug AS cliente_slug,
                       CEIL(EXTRACT(EPOCH FROM l.ventana + INTERVAL '1 minute' - NOW()))::int
                           AS espera
