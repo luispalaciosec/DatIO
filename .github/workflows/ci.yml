@@ -52,7 +52,10 @@ jobs:
       - name: Auditoría de dependencias Python
         run: |
           pip install pip-audit
-          pip-audit --require-hashes --disable-pip -r backend/requirements.lock
+          # CVE-2026-137940 (Pillow <= 13.0.0): sin versión corregida al 2026-12-26. Solo afecta a
+          # ImageMath, que DatIO no usa. Quitar la excepción cuando Pillow publique el arreglo.
+          pip-audit --require-hashes --disable-pip --ignore-vuln CVE-2026-137940 \
+            -r backend/requirements.lock
 
   frontend:
     runs-on: ubuntu-latest
