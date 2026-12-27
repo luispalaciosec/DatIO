@@ -115,7 +115,7 @@ test("los permisos de escritura empiezan desmarcados y se piden aparte", async (
   render(<LlavesCliente clienteId={7} />);
   const grupo = await screen.findByRole("group", { name: "Qué puede escribir" });
   const casillas = within(grupo).getAllByRole("checkbox") as HTMLInputElement[];
-  expect(casillas.map((c) => c.checked)).toEqual([false, false, false]);
+  expect(casillas.map((c) => c.checked)).toEqual([false, false, false, false]);
   fireEvent.click(within(grupo).getByLabelText("Notas internas"));
   await crearUna();
   expect(crear).toHaveBeenCalledWith(7, { nombre: "Claude de Luis", permisos: ["read:metricas", "read:reporte", "write:notas"] });

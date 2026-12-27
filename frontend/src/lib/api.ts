@@ -1,5 +1,5 @@
 import { supabase } from "./supabase";
-import type { CambioDeAgente, NotaCliente, RespuestaAsistente, ComentarioPendiente, EtiquetasComentario, MarcaComentarios, RevisionComentarios, LlavesDeCliente, MetasDeCliente, GastosMes, EtiquetasGenoma, MarcaGenoma, RevisionGenoma, EstructuraReporte, ResultadoInvitacion, CatalogoPlataforma, ConsultaDatos, ResultadoDatos, EmpresaCrm, EvaluacionCrm, DisparoCrm,
+import type { CambioDeAgente, NotaCliente, PropuestaEnvio, ResultadoPropuesta, RespuestaAsistente, ComentarioPendiente, EtiquetasComentario, MarcaComentarios, RevisionComentarios, LlavesDeCliente, MetasDeCliente, GastosMes, EtiquetasGenoma, MarcaGenoma, RevisionGenoma, EstructuraReporte, ResultadoInvitacion, CatalogoPlataforma, ConsultaDatos, ResultadoDatos, EmpresaCrm, EvaluacionCrm, DisparoCrm,
   ActivoConexion, Conexion, Captura, Catalogos, ClienteAdmin, ClienteDetalle, Rango, Reporte, RespuestaConsulta, TemaAdmin, UsuarioAdmin, AlertaAdmin,
 } from "./tipos";
 
@@ -114,6 +114,10 @@ export const api = {
     metaCambiar: (id: number, meta: number, valor: number) =>
       llamar<{ estado: string }>(`/admin/clientes/${id}/metas/${meta}`, { method: "PUT", body: JSON.stringify({ valor }) }),
     metaEliminar: (id: number, meta: number) => llamar<{ estado: string }>(`/admin/clientes/${id}/metas/${meta}`, { method: "DELETE" }),
+    propuestas: () => llamar<PropuestaEnvio[]>("/admin/propuestas"),
+    propuestaAprobar: (id: number, destinatarios: string[]) =>
+      llamar<ResultadoPropuesta>(`/admin/propuestas/${id}/aprobar`, { method: "POST", body: JSON.stringify({ destinatarios }) }),
+    propuestaRechazar: (id: number) => llamar<{ estado: string }>(`/admin/propuestas/${id}/rechazar`, { method: "POST" }),
     notas: (id: number) => llamar<NotaCliente[]>(`/admin/clientes/${id}/notas`),
     notaBorrar: (id: number, nota: number) => llamar<{ estado: string }>(`/admin/clientes/${id}/notas/${nota}`, { method: "DELETE" }),
     cambios: (id: number) => llamar<CambioDeAgente[]>(`/admin/clientes/${id}/cambios`),

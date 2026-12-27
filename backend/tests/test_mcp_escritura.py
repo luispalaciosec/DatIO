@@ -143,7 +143,7 @@ async def test_si_no_se_registra_no_se_escribe(
         raise RuntimeError("sin registro")
 
     llave = await _llave(http, pool, cliente_a, usuario_equipo, TODOS)
-    monkeypatch.setattr(mod_escritura, "_registrar", romper)
+    monkeypatch.setattr(mod_escritura, "registrar", romper)
     for nombre, args in (
         ("create_alert", ALERTA),
         ("add_report_note", NOTA),

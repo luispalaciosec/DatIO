@@ -89,13 +89,17 @@ async def test_lista_herramientas(
         "compare_competitors",
     }
     escritura = {"create_alert", "add_report_note", "add_competitor"}
-    assert set(herramientas) == lectura | escritura
+    propuestas = {"propose_report_send"}
+    assert set(herramientas) == lectura | escritura | propuestas
     for nombre, h in herramientas.items():
         lee = nombre in lectura
         assert h["annotations"]["readOnlyHint"] is lee
-        assert f"Nivel {0 if lee else 1}" in h["description"] and "Ejemplo" in h["description"]
+        nivel = 0 if lee else 3 if nombre in propuestas else 1
+        assert f"Nivel {nivel}" in h["description"] and "Ejemplo" in h["description"]
         # El cliente sale de la llave: ninguna herramienta lo recibe.
-        assert not {"cliente", "cliente_id", "slug"} & set(h["inputSchema"].get("properties", {}))
+        assert not {"cliente", "cliente_id", "slug", "destinatarios"} & set(
+            h["inputSchema"].get("properties", {})
+        )
 
 
 async def test_sin_llave_valida_no_entra(http: httpx.AsyncClient, usuario_equipo: str) -> None:

@@ -30,7 +30,8 @@ class RepositorioNotas:
             SELECT a.id, a.creada_en, a.accion, a.persona, l.nombre AS llave,
                    COALESCE(a.despues->>'titulo',
                             a.despues->>'nombre' || ' en ' || p.nombre,
-                            a.despues->>'texto') AS resumen
+                            a.despues->>'texto',
+                            'Reporte de ' || (a.despues->>'mes')) AS resumen
             FROM   auditoria a
             LEFT   JOIN api_llaves l ON l.id = a.llave_id
             LEFT   JOIN plataformas p ON p.codigo = a.despues->>'red'

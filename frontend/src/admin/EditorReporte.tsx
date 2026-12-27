@@ -152,7 +152,7 @@ function Envios({ cliente, estructura, alCambiar }: { cliente: ClienteDetalle; e
           <tbody>{estructura.envios.map((v, i) => (
             <tr key={i}><td>{v.periodo.slice(0, 7)}</td><td>{new Date(v.enviado_en).toLocaleString("es-EC", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td>
               <td>{v.destinatarios.join(", ")}</td><td>{v.automatico ? "automático" : "manual"}</td>
-              <td>{v.estado === "enviado" ? <span className="delta sube">✓ enviado</span> : <span className="delta baja">✗ {v.error ?? v.estado}</span>}</td></tr>
+              <td>{v.estado === "enviado" ? <span className="delta sube">✓ enviado</span> : v.estado === "incierto" ? <span>Sin confirmar: puede que haya salido</span> : <span className="delta baja">✗ {v.error ?? v.estado}</span>}</td></tr>
           ))}</tbody>
         </table>
       )}

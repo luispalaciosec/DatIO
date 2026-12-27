@@ -7,10 +7,10 @@ const PERMISOS: Array<[string, string]> = [
   ["read:metricas", "Métricas"], ["read:reporte", "Reporte"], ["read:alertas", "Alertas"], ["read:competencia", "Competencia"],
 ];
 const PERMISOS_ESCRITURA: Array<[string, string]> = [
-  ["write:alertas", "Alertas"], ["write:notas", "Notas internas"], ["write:competencia", "Competidores"],
+  ["write:alertas", "Alertas"], ["write:notas", "Notas internas"], ["write:competencia", "Competidores"], ["write:propuestas", "Proponer envíos"],
 ];
 const NOMBRE_PERMISO = Object.fromEntries([...PERMISOS, ...PERMISOS_ESCRITURA]);
-const NOMBRE_ACCION: Record<string, string> = { create_alert: "Alerta creada", add_report_note: "Nota agregada", add_competitor: "Competidor agregado" };
+const NOMBRE_ACCION: Record<string, string> = { create_alert: "Alerta creada", add_report_note: "Nota agregada", add_competitor: "Competidor agregado", propose_report_send: "Envío propuesto", approve_report_send: "Envío aprobado", reject_report_send: "Envío rechazado", send_report: "Reporte enviado", send_report_failed: "El reporte no salió", send_report_unconfirmed: "Envío sin confirmar" };
 
 /** «Lee: Métricas · Escribe: Alertas», sin la parte que no tenga. */
 function alcance(permisos: string[]): string {
@@ -164,7 +164,7 @@ export function LlavesCliente({ clienteId }: { clienteId: number }) {
               {PERMISOS_ESCRITURA.map(([codigo, nombre]) => (
                 <label className="fila" key={codigo}><input type="checkbox" name="permiso" value={codigo} /> {nombre}</label>
               ))}
-              <p className="sutil" id="llave-escritura">Solo puede agregar: no edita ni borra lo que ya existe. Cada cambio queda registrado aquí. Los competidores también salen en el reporte del cliente y suman costo de captura.</p>
+              <p className="sutil" id="llave-escritura">Solo puede agregar: no edita ni borra lo que ya existe. Cada cambio queda registrado aquí. Los competidores también salen en el reporte del cliente y suman costo de captura. Un envío propuesto no sale hasta que alguien del equipo lo aprueba en «Alertas».</p>
             </fieldset>
             <button className="boton-pdf" disabled={ocupado}>Crear llave</button>
             {errorEn("crear")}

@@ -62,6 +62,19 @@ def html_fallo_envio(cliente: str, mes: str, motivo: str) -> str:
     )
 
 
+def html_propuesta(cliente: str, mes: str, motivo: str, llave: str, url: str) -> str:
+    """Aviso interno al equipo: un agente propone enviar un reporte."""
+    e = html.escape
+    return _marco(
+        "#0EA5E9",
+        f'<h1 style="font-weight:300;font-size:22px;margin:0 0 12px">¿Enviar el reporte de '
+        f"{e(mes)} a {e(cliente)}?</h1>"
+        f"<p>Lo propone un agente con la llave «{e(llave)}». Motivo: {e(motivo)}</p>"
+        "<p>El cliente no recibe nada hasta que alguien del equipo lo apruebe. Vence en 24 "
+        "horas.</p>" + _boton(url, "Revisar en DatIO", "#0EA5E9"),
+    )
+
+
 def html_invitacion(cliente: str, url: str, color: str) -> str:
     e = html.escape
     return _marco(

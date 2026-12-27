@@ -293,6 +293,11 @@ export interface LlaveApi {
 export interface NotaCliente {
   id: number; mes: string | null; plataforma: string | null; texto: string; origen: string; creada_por: string; creada_en: string;
 }
+export interface PropuestaEnvio {
+  id: number; cliente_id: number; cliente: string; periodo: string; motivo: string; persona: string; llave: string; creada_en: string; vence_en: string;
+  slug: string | null; destinatarios: string[]; ultimo_envio: string | null; envio_incierto: string | null;
+}
+export interface ResultadoPropuesta { estado: "enviado" | "no_enviado" | "incierto"; destinatarios: string[]; mensaje: string | null }
 export interface CambioDeAgente { id: number; creada_en: string; accion: string; persona: string; llave: string | null; resumen: string | null }
 export interface LlavesDeCliente { llaves: LlaveApi[]; bloqueo: string | null }
 export interface GastosMes {

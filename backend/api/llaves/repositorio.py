@@ -73,14 +73,24 @@ class RepositorioLlaves:
         return dict(fila) if fila else {}
 
     async def revocar(self, cliente_id: int, llave_id: int, revocada_por: str) -> bool:
-        estado = await self._pool.execute(
-            "UPDATE api_llaves SET revocada_en = NOW(), revocada_por = $3 "
-            "WHERE id = $2 AND cliente_id = $1 AND revocada_en IS NULL",
-            cliente_id,
-            llave_id,
-            revocada_por,
-        )
-        return str(estado) == "UPDATE 1"
+        """Revoca la llave y cancela los envíos que propuso y nadie ha aprobado."""
+        async with self._pool.acquire() as con, con.transaction():
+            estado = await con.execute(
+                "UPDATE api_llaves SET revocada_en = NOW(), revocada_por = $3 "
+                "WHERE id = $2 AND cliente_id = $1 AND revocada_en IS NULL",
+                cliente_id,
+                llave_id,
+                revocada_por,
+            )
+            if str(estado) != "UPDATE 1":
+                return False
+            await con.execute(
+                "UPDATE propuestas_envio SET estado = 'cancelada', decidida_por = $2, "
+                "decidida_en = NOW() WHERE llave_id = $1 AND estado = 'pendiente'",
+                llave_id,
+                revocada_por,
+            )
+            return True
 
     async def usar(self, hash_llave: str) -> dict[str, Any] | None:
         """Valida la llave y cuenta el uso en una sola sentencia: la cuenta vale aunque haya
