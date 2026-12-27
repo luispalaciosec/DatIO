@@ -116,7 +116,7 @@ class RepositorioAlertas:
                    cl.id AS cliente_id
             FROM   alertas a
             LEFT   JOIN cuentas_conectadas c ON c.id = a.cuenta_id
-            LEFT   JOIN clientes cl ON cl.id = c.cliente_id
+            LEFT   JOIN clientes cl ON cl.id = COALESCE(c.cliente_id, a.cliente_id)
             WHERE  ($1::bool IS FALSE OR NOT a.resuelta)
             ORDER  BY a.resuelta,
                      CASE a.severidad WHEN 'alta' THEN 0 WHEN 'media' THEN 1 ELSE 2 END,
@@ -137,13 +137,13 @@ class RepositorioAlertas:
     async def listar_de_cliente(
         self, cliente_id: int, incluir_resueltas: bool, limite: int, antes_de: int | None
     ) -> list[dict[str, Any]]:
-        """Alertas de las cuentas de un cliente, sin el detalle técnico."""
+        """Alertas de un cliente o de sus cuentas, sin el detalle técnico."""
         filas = await self._pool.fetch(
             """
             SELECT a.id, a.tipo, a.severidad, a.titulo, c.plataforma AS red, a.creada_en,
                    a.resuelta
-            FROM   alertas a JOIN cuentas_conectadas c ON c.id = a.cuenta_id
-            WHERE  c.cliente_id = $1 AND ($2 OR NOT a.resuelta)
+            FROM   alertas a LEFT JOIN cuentas_conectadas c ON c.id = a.cuenta_id
+            WHERE  COALESCE(c.cliente_id, a.cliente_id) = $1 AND ($2 OR NOT a.resuelta)
               AND  ($4::bigint IS NULL OR a.id < $4)
             ORDER  BY a.id DESC
             LIMIT  $3

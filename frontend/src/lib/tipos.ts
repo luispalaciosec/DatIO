@@ -155,7 +155,7 @@ export interface UsuarioAdmin {
 export interface AlertaAdmin {
   id: number;
   cuenta_id: number | null;
-  tipo: "anomalia" | "oportunidad" | "operativa" | "comercial" | "meta";
+  tipo: "anomalia" | "oportunidad" | "operativa" | "comercial" | "meta" | "agente";
   severidad: "alta" | "media" | "baja";
   titulo: string;
   detalle: Record<string, unknown> | null;
@@ -290,6 +290,10 @@ export interface LlaveApi {
   ultimo_uso: string | null; revocada_por: string | null; revocada_en: string | null;
   estado: "activa" | "suspendida" | "vencida" | "revocada";
 }
+export interface NotaCliente {
+  id: number; mes: string | null; plataforma: string | null; texto: string; origen: string; creada_por: string; creada_en: string;
+}
+export interface CambioDeAgente { id: number; creada_en: string; accion: string; persona: string; llave: string | null; resumen: string | null }
 export interface LlavesDeCliente { llaves: LlaveApi[]; bloqueo: string | null }
 export interface GastosMes {
   clientes: GastoCliente[]; servicios: ServicioFijo[]; totales: { ia: number; apify: number; fijos: number; total: number };

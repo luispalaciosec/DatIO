@@ -57,16 +57,16 @@ def test_paginas_facebook_sin_usuario_se_casan_por_id() -> None:
     assert entrada_actor("meta_fb", [clave]) == {"startUrls": [{"url": url}]}
 
 
-def test_normalizar_handle_facebook() -> None:
+def testnormalizar_handle_facebook() -> None:
     from fastapi import HTTPException
 
-    from api.admin.router import _normalizar_handle
+    from api.admin.router import normalizar_handle
 
     url = "https://www.facebook.com/profile.php?id=61550123456789&mibextid=ZbWKwL"
-    assert _normalizar_handle("meta_fb", url) == "profile.php?id=61550123456789"
-    assert _normalizar_handle("meta_fb", "https://m.facebook.com/BancoX/?ref=1") == "BancoX"
+    assert normalizar_handle("meta_fb", url) == "profile.php?id=61550123456789"
+    assert normalizar_handle("meta_fb", "https://m.facebook.com/BancoX/?ref=1") == "BancoX"
     try:
-        _normalizar_handle("meta_fb", "https://www.facebook.com/profile.php")
+        normalizar_handle("meta_fb", "https://www.facebook.com/profile.php")
     except HTTPException as e:
         assert e.status_code == 422
     else:
