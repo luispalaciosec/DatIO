@@ -221,9 +221,9 @@ Ecuador, Grupo Jerilex, Jerivet). 141 tests.
 | Sentimiento de comentarios | piloto (diseño 2026-12-25): Facebook e Instagram, captura sin autor, clasificación por IA, pendientes y revisión en `/admin/comentarios`; el cliente lo ve tras 50 revisados y 80 % de acuerdo |
 | Asistente para preguntar a los datos | hecho (diseño 2026-12-25): botón «Preguntar» en el reporte, consultas preparadas y cifras comprobadas; 20 preguntas al día por cliente; el cliente lo ve si se activa en su ficha |
 | Llaves de API por cliente | listo (diseño 2026-12-26): pestaña «Llaves» de la ficha, solo se guarda el hash, vencen en 12 meses y admiten 120 consultas por minuto (`api/llaves/`); `GET /v1/llave` comprueba una llave. Clientes financieros o sin sector: solo con `clientes.llaves_autorizadas`, a mano |
-| Servidor MCP de lectura | listo (diseño 2026-12-26): `/mcp` con cinco herramientas sobre las consultas del asistente (`api/mcp/`); entra con una llave de cliente y no llama a ninguna IA |
+| Servidor MCP de lectura | listo (diseño 2026-12-26): `/mcp` con seis herramientas sobre las consultas del asistente (`api/mcp/`); entra con una llave de cliente y no llama a ninguna IA |
 | Escritura por MCP | listo (diseño 2026-12-27): `create_alert`, `add_report_note` y `add_competitor` (`api/mcp/escritura.py`), con permiso aparte y registro en `auditoria`; pestaña «Notas» y lista de cambios en «Llaves». Migración 025 |
-| Proponer envíos por MCP | en PR (diseño 2026-12-27): `propose_report_send` (`api/propuestas/`) deja un envío pendiente que una persona aprueba en «Alertas» antes de 24 horas; el envío automático no repite un mes ya enviado al cliente. Migración 026 |
+| Proponer envíos por MCP | listo (diseño 2026-12-27): `propose_report_send` (`api/propuestas/`) deja un envío pendiente que una persona aprueba en «Alertas» antes de 24 horas; el envío automático no repite un mes ya enviado al cliente. Migración 026 |
 | PT-18 WhatsApp | descartado por decisión del cliente |
 | PT-19 Health score | pendiente (ya se registran visitas al reporte) |
 | PT-20 Forecasting | pendiente por datos: desde ~febrero 2027 con estacionalidad semanal |

@@ -6,6 +6,8 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from api.etl.conectores.meta_publicaciones import (
     ConectorMetaFBPublicaciones,
     ConectorMetaIGPublicaciones,
@@ -37,6 +39,53 @@ def test_ig_media_a_publicaciones(config) -> None:  # type: ignore[no-untyped-de
     assert imagen.metricas["seguidores_nuevos"] == Decimal(2)  # follows
     assert imagen.metricas["interacciones"] == Decimal(29)
     assert c.metricas_sin_mapeo == {"metricaRara"}
+
+
+@pytest.mark.parametrize("falla", [False, True])
+async def test_ig_tiempo_de_visualizacion_solo_en_reels(  # type: ignore[no-untyped-def]
+    config, monkeypatch: pytest.MonkeyPatch, falla: bool
+) -> None:
+    c = ConectorMetaIGPublicaciones(
+        Cuenta(1, 1, "meta_ig", "x", None), None, mapeos_del_seed()["meta_ig"], config
+    )  # type: ignore[arg-type]
+    pedidas: list[tuple[str, str]] = []
+
+    async def token() -> str:
+        return "t"
+
+    async def medios(*_: Any, **__: Any) -> list[dict[str, Any]]:
+        return [
+            {"id": "r", "media_type": "VIDEO", "media_product_type": "REELS"},
+            {"id": "i", "media_type": "IMAGE", "media_product_type": "FEED"},
+        ]
+
+    async def get(ruta: str, _: str, metric: str) -> dict[str, Any]:
+        pedidas.append((ruta, metric))
+        if "ig_reels" not in metric:
+            return {"data": [{"name": "reach", "values": [{"value": 100}]}]}
+        if falla:
+            raise RuntimeError("no disponible")
+        return {
+            "data": [
+                {"name": "ig_reels_avg_watch_time", "values": [{"value": 7450}]},
+                {"name": "ig_reels_video_view_total_time", "values": [{"value": 745000}]},
+            ]
+        }
+
+    monkeypatch.setattr(c, "token_acceso", token)
+    monkeypatch.setattr(c, "get_paginado", medios)
+    monkeypatch.setattr(c, "get", get)
+    reel, imagen = c.normalizar_publicaciones(
+        await c.extraer(date(2026, 11, 1), date(2026, 11, 30))
+    )
+    assert [r for r, m in pedidas if "ig_reels" in m] == ["r/insights"]
+    assert reel.metricas["alcance"] == imagen.metricas["alcance"] == Decimal(100)
+    if falla:  # Meta rechaza las de reel: el resto se guarda igual y no se inventa un cero
+        assert "duracion_vista_promedio_seg" not in reel.metricas
+    else:
+        assert reel.metricas["duracion_vista_promedio_seg"] == Decimal("7.45")
+        assert reel.metricas["tiempo_visualizacion_seg"] == Decimal(745)
+    assert c.metricas_sin_mapeo == set()
 
 
 def test_fb_posts_a_publicaciones(config) -> None:  # type: ignore[no-untyped-def]

@@ -34,6 +34,8 @@ class ConectorMetaIGPublicaciones(ConectorMetaBase, ConectorPublicacionesBase):
         "profile_visits",
         "follows",
     )
+    # Solo existen para reels. Van en otra petición: si Meta las rechaza, no se pierde el resto.
+    METRICAS_REEL = ("ig_reels_avg_watch_time", "ig_reels_video_view_total_time")
 
     async def extraer(self, desde: date, hasta: date) -> list[dict[str, Any]]:
         token = await self.token_acceso()
@@ -62,6 +64,14 @@ class ConectorMetaIGPublicaciones(ConectorMetaBase, ConectorPublicacionesBase):
                         datos.extend(ins.get("data", []))
                     except Exception:
                         continue
+            if m.get("media_product_type") == "REELS":
+                try:
+                    ins = await self.get(
+                        f"{m['id']}/insights", token, metric=",".join(self.METRICAS_REEL)
+                    )
+                    datos = [*datos, *ins.get("data", [])]
+                except Exception as e:
+                    m["insights_reel_error"] = str(e)[:200]
             m["insights"] = datos
             salida.append(m)
         return [{"tipo": "media", "data": salida}]

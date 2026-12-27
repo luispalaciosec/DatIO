@@ -7,6 +7,7 @@ cliente: siempre es el de la llave.
 """
 
 import asyncio
+import re
 import uuid
 from collections.abc import AsyncIterator, Sequence
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
@@ -29,7 +30,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from api.admin.router import normalizar_handle
 from api.alertas.repositorio import RepositorioAlertas
 from api.asistente.alcance import Red, construir_alcance
-from api.asistente.datos import Entorno, Tabla, ejecutar
+from api.asistente.datos import MAX_POSTS, Entorno, Tabla, ejecutar
 from api.asistente.plan import (
     MAX_DIAS,
     Competencia,
@@ -69,6 +70,8 @@ NOMBRE_PERMISO = {
     "write:competencia": "Agregar competidores",
     "write:propuestas": "Proponer envíos",
 }
+# Solo la forma de un enlace normal: así no puede traer texto para el agente.
+ENLACE = re.compile(r"https://[a-z0-9.-]{4,60}/[A-Za-z0-9_/-]{1,80}")
 CODIGO_ERROR = {401: "no_autorizado", 429: "limite_excedido"}
 LECTURA = ToolAnnotations(read_only_hint=True, open_world_hint=False)
 ESCRITURA = ToolAnnotations(
@@ -125,6 +128,25 @@ class TablaDe(BaseModel):
 class Datos(BaseModel):
     tablas: list[TablaDe]
     formato: str = FORMATO
+
+
+class PublicacionDe(BaseModel):
+    id: str
+    tipo: str | None
+    publicada_en: datetime
+    enlace: str | None
+    medida_en: date | None
+    cifras: dict[str, float]
+
+
+class PublicacionesDe(BaseModel):
+    red: str
+    publicaciones: list[PublicacionDe]
+    completa: bool
+    nota: str = (
+        "Cifras acumuladas de cada publicación hasta «medida_en», como números. Una métrica que "
+        "no aparece es un dato que falta, no un cero."
+    )
 
 
 class ReporteDeRed(BaseModel):
@@ -342,6 +364,45 @@ async def get_report(ctx: Context[Any, Any], mes: Mes) -> ReporteMes:
                 tablas = await _tablas(e, r, consultas)
                 salida.append(ReporteDeRed(red=r.codigo, nombre=r.nombre, tablas=tablas))
         return ReporteMes(mes=mes, redes=salida)
+
+
+async def list_posts(
+    ctx: Context[Any, Any],
+    red: RedPedida,
+    desde: Annotated[date, Field(description="Primer día de publicación, AAAA-MM-DD")],
+    hasta: Annotated[date, Field(description="Último día de publicación, AAAA-MM-DD")],
+) -> PublicacionesDe:
+    """Cada publicación de una red con su enlace y sus cifras, de la más nueva a la más vieja.
+    No incluye el texto. Los tiempos van en segundos. Nivel 0 (solo lee).
+    Ejemplo: list_posts(red="meta_ig", desde="2026-11-01", hasta="2026-11-30")."""
+    async with _peticion(ctx, "list_posts", "read:metricas") as p:
+        if not 0 <= (hasta - desde).days <= MAX_DIAS:
+            raise ToolError(
+                f"Revisa las fechas: «hasta» va después de «desde» y el máximo son {MAX_DIAS} días."
+            )
+        r = _elegir(await _redes(p), red)
+        if not r.publicaciones:
+            raise ToolError(f"El reporte de este cliente no muestra publicaciones de {r.nombre}.")
+        filas = await RepositorioConsulta(p.pool).publicaciones(
+            r.cuentas, desde, hasta, "alcance", MAX_POSTS + 1
+        )
+        completa = len(filas) <= MAX_POSTS
+        filas = sorted(filas[:MAX_POSTS], key=lambda f: f["publicado_en"], reverse=True)
+        return PublicacionesDe(
+            red=red,
+            completa=completa,
+            publicaciones=[
+                PublicacionDe(
+                    id=f["id_externo"],
+                    tipo=f["tipo"],
+                    publicada_en=f["publicado_en"],
+                    enlace=f["permalink"] if ENLACE.fullmatch(f["permalink"] or "") else None,
+                    medida_en=f["medida_en"],
+                    cifras={k: float(v) for k, v in f["metricas"].items()},
+                )
+                for f in filas
+            ],
+        )
 
 
 async def list_alerts(
@@ -574,7 +635,7 @@ async def _en_su_tarea(contexto: AbstractAsyncContextManager[None]) -> AsyncIter
 def crear_mcp(config: Configuracion) -> tuple[Route, AbstractAsyncContextManager[None]]:
     """La ruta /mcp y el contexto que debe estar abierto mientras la API atiende."""
     servidor = MCPServer("DatIO", version="1.0.0", instructions=INSTRUCCIONES, log_level=None)
-    for f in (list_clients, get_metrics, get_report, list_alerts, compare_competitors):
+    for f in (list_clients, get_metrics, get_report, list_posts, list_alerts, compare_competitors):
         servidor.tool(annotations=LECTURA)(f)
     for g in (create_alert, add_report_note, add_competitor, propose_report_send):
         servidor.tool(annotations=ESCRITURA)(g)

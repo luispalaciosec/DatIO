@@ -124,6 +124,9 @@ INSERT INTO map_metrica_plataforma (plataforma, metrica_nativa, metrica_codigo, 
 ('meta_ig', 'saved',                     'guardados',               1),
 ('meta_ig', 'follows',                   'seguidores_nuevos',       1),
 ('meta_ig', 'profile_visits',            'visitas_perfil',          1),
+-- Reels: la documentación de Meta no dice la unidad; llegan en milisegundos.
+('meta_ig', 'ig_reels_avg_watch_time',        'duracion_vista_promedio_seg', 0.001),
+('meta_ig', 'ig_reels_video_view_total_time', 'tiempo_visualizacion_seg',    0.001),
 -- Facebook (Page insights)
 ('meta_fb', 'page_impressions',          'impresiones',             1),
 ('meta_fb', 'page_impressions_unique',   'alcance',                 1),
