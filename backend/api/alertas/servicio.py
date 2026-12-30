@@ -8,6 +8,7 @@ from typing import Any
 
 from api.alertas.detector import VENTANA_DIAS, Anomalia, detectar
 from api.alertas.repositorio import METRICAS_VIGILADAS, REDES_CON_PUBLICACIONES, RepositorioAlertas
+from api.etl.radar_estado import TEXTO_MOTIVO
 
 log = logging.getLogger(__name__)
 
@@ -252,6 +253,39 @@ async def correr_alertas(repo: RepositorioAlertas, hoy: date) -> ResumenAlertas:
                 "ultimo": atrasado["ultimo"].isoformat() if atrasado["ultimo"] else None,
                 "competidores": atrasado["competidores"],
             },
+        )
+    # --- perfiles de la competencia que no se pueden capturar ------------------------------
+    for p in await repo.radar_perfiles_pausados():
+        red = NOMBRES_RED.get(p["plataforma"], p["plataforma"])
+        await emitir(
+            {
+                "id": None,
+                "cliente_id": p["cliente_id"],
+                "cliente": p["cliente"],
+                "plataforma": "radar",
+            },
+            "operativa",
+            "media",
+            f"{p['cliente']} · Radar: el {red} de {p['nombre']} («{p['handle']}») "
+            f"{TEXTO_MOTIVO[p['motivo']]}. Corrígelo o quítalo en Competidores",
+            f"radar_perfil:{p['id']}",
+            {"competidor_id": p["id"], "motivo": p["motivo"]},
+        )
+    for s in await repo.radar_sin_servicio():
+        motivo = "sin_credito" if s["sin_credito"] else "apify"
+        await emitir(
+            {
+                "id": None,
+                "cliente_id": s["cliente_id"],
+                "cliente": s["cliente"],
+                "plataforma": "radar",
+            },
+            "operativa",
+            "alta" if s["sin_credito"] else "media",
+            f"{s['cliente']} · Radar: {TEXTO_MOTIVO[motivo]}. "
+            f"Competidores sin actualizar: {s['competidores']}. Se reintenta mañana",
+            f"radar_apify:{s['cliente_id']}",
+            {"competidores": s["competidores"], "motivo": motivo},
         )
     resumen.cerradas = await repo.cerrar_operativas_no_vigentes(vigentes)
     resumen.cerradas += await repo.cerrar_anomalias_normalizadas(normalizadas, DIAS_MINIMOS_VISIBLE)

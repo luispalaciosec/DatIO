@@ -5,6 +5,8 @@ from typing import Any
 
 import asyncpg
 
+from api.etl.radar_estado import estado_radar
+
 CAMPOS_TEMA = (
     "logo_url",
     "banner_url",
@@ -454,7 +456,7 @@ class RepositorioAdmin:
         filas = await self._pool.fetch(
             """
             SELECT k.id, k.plataforma, p.nombre AS plataforma_nombre, k.nombre, k.handle,
-                   k.logo_url, k.orden,
+                   k.logo_url, k.orden, k.fallos, k.fallo_motivo, k.por_capturar,
                    (SELECT max(fecha_snapshot) FROM fct_competidor_snapshot s
                      WHERE s.competidor_id = k.id) AS ultimo_snapshot
             FROM   cliente_competidores k JOIN plataformas p ON p.codigo = k.plataforma
@@ -462,7 +464,18 @@ class RepositorioAdmin:
             """,
             cliente_id,
         )
-        return [dict(f) for f in filas]
+        salida = []
+        for f in filas:
+            d = dict(f)
+            d["estado_radar"] = estado_radar(
+                d["plataforma"],
+                int(d.pop("fallos")),
+                d["fallo_motivo"],
+                d["ultimo_snapshot"],
+                bool(d.pop("por_capturar")),
+            )
+            salida.append(d)
+        return salida
 
     async def crear_competidor(
         self,
@@ -495,11 +508,27 @@ class RepositorioAdmin:
         if not permitidos:
             return
         asignaciones = ", ".join(f"{k} = ${i + 2}" for i, k in enumerate(permitidos))
-        await self._pool.execute(
-            f"UPDATE cliente_competidores SET {asignaciones} WHERE id = $1",
-            competidor_id,
-            *permitidos.values(),
-        )
+        async with self._pool.acquire() as con, con.transaction():
+            if "handle" in permitidos:
+                # Corregido, o confirmado tras un fallo: el radar vuelve a consultarlo.
+                n = list(permitidos).index("handle") + 2
+                asignaciones += (
+                    f", por_capturar = por_capturar OR handle <> ${n} OR fallos > 0, "
+                    "fallos = 0, fallo_motivo = NULL, fallo_en = NULL"
+                )
+                # Lo guardado es de otra cuenta: se conserva, pero fuera de los promedios.
+                await con.execute(
+                    "UPDATE competidor_publicaciones SET compartidos = NULL "
+                    "WHERE competidor_id = $1 AND EXISTS (SELECT 1 FROM cliente_competidores "
+                    "WHERE id = $1 AND handle <> $2)",
+                    competidor_id,
+                    permitidos["handle"],
+                )
+            await con.execute(
+                f"UPDATE cliente_competidores SET {asignaciones} WHERE id = $1",
+                competidor_id,
+                *permitidos.values(),
+            )
 
     async def plataforma_competidor(self, competidor_id: int) -> str | None:
         v = await self._pool.fetchval(

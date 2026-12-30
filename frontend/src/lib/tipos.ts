@@ -176,6 +176,8 @@ export interface CompetidorAdmin {
   logo_url: string | null;
   orden: number;
   ultimo_snapshot: string | null;
+  estado_radar: "sin_soporte" | "pendiente" | "ok" | "fallo" | "pausado" | "sin_servicio";
+  fallo_motivo: "no_existe" | "sin_datos" | "apify" | "sin_credito" | null;
 }
 
 export interface ClienteDetalle {

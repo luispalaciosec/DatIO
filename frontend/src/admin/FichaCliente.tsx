@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { api, ErrorApi } from "../lib/api";
 import type { EmpresaCrm, EvaluacionCrm, ActivoConexion, Catalogos, ClienteDetalle, Conexion, CuentaAdmin, TemaAdmin } from "../lib/tipos";
 import { supabase } from "../lib/supabase";
+import { CompetidoresCliente } from "./CompetidoresCliente";
 import { EditorReporte } from "./EditorReporte";
 import { LlavesCliente } from "./LlavesCliente";
 import { NotasCliente } from "./NotasCliente";
@@ -40,7 +41,7 @@ export function FichaCliente() {
       {pestana === "datos" && <><Datos cliente={cliente} catalogos={catalogos} alGuardar={cargar} /><Crm cliente={cliente} alGuardar={cargar} /><ZonaPeligro cliente={cliente} /></>}
       {pestana === "marca" && <Marca cliente={cliente} alGuardar={cargar} />}
       {pestana === "cuentas" && <Cuentas cliente={cliente} catalogos={catalogos} alGuardar={cargar} />}
-      {pestana === "competidores" && <Competidores cliente={cliente} alGuardar={cargar} />}
+      {pestana === "competidores" && <CompetidoresCliente cliente={cliente} alGuardar={cargar} />}
       {pestana === "metas" && <MetasCliente clienteId={cliente.id} />}
       {pestana === "usuarios" && <UsuariosCliente cliente={cliente} alGuardar={cargar} />}
       {pestana === "reporte" && <EditorReporte cliente={cliente} />}
@@ -571,100 +572,6 @@ function SelectorActivos({ conexion, catalogos, elegidos, setElegidos, alActivar
           <button className="boton-pdf" type="button" onClick={alActivar} disabled={elegidos.size === 0}>Conectar seleccionadas</button>
         </div>
       </div>
-    </div>
-  );
-}
-
-const REDES_COMPETENCIA = [["meta_ig", "Instagram"], ["meta_fb", "Facebook"], ["tiktok", "TikTok"], ["linkedin", "LinkedIn"], ["youtube", "YouTube"]] as const;
-const EJEMPLO_HANDLE: Record<string, string> = {
-  meta_ig: "@bancoguayaquil", meta_fb: "BancoGuayaquil o URL de la página", tiktok: "@bancoguayaquil",
-  linkedin: "URL de la página", youtube: "@canal o URL",
-};
-const clave = (nombre: string) => nombre.trim().toLowerCase();
-
-function Competidores({ cliente, alGuardar }: { cliente: ClienteDetalle; alGuardar: () => void }) {
-  const [nombre, setNombre] = useState("");
-  const [handles, setHandles] = useState<Record<string, string>>({});
-  const [aviso, setAviso] = useState<TextoAviso>(null);
-  const [ocupado, setOcupado] = useState(false);
-
-  // Matriz competidor × red: deja a la vista en qué redes falta cada uno.
-  const filas = new Map<string, { nombre: string; redes: Map<string, (typeof cliente.competidores)[number]> }>();
-  for (const c of cliente.competidores) {
-    const f = filas.get(clave(c.nombre)) ?? { nombre: c.nombre, redes: new Map() };
-    f.redes.set(c.plataforma, c);
-    filas.set(clave(c.nombre), f);
-  }
-  const porRed = (red: string) => cliente.competidores.filter((c) => c.plataforma === red).length;
-  const redesUsadas = REDES_COMPETENCIA.filter(([r]) => porRed(r) > 0 || r === "meta_ig" || r === "meta_fb");
-
-  function editar(n: string) {
-    setNombre(n);
-    const f = filas.get(clave(n));
-    // Solo se precargan los usuarios si el nombre es de un competidor ya cargado.
-    if (f) setHandles(Object.fromEntries(REDES_COMPETENCIA.map(([r]) => [r, f.redes.get(r)?.handle ?? ""])));
-  }
-
-  async function agregar(e: React.FormEvent) {
-    e.preventDefault();
-    const existentes = filas.get(clave(nombre))?.redes;
-    const nuevos = REDES_COMPETENCIA.filter(([r]) => (handles[r] ?? "").trim() && !existentes?.has(r));
-    if (!nuevos.length) { setAviso({ error: "Escribe el usuario en al menos una red donde aún no esté." }); return; }
-    setOcupado(true);
-    const fallos: string[] = []; const ok: string[] = [];
-    for (const [r, n] of nuevos) {
-      try {
-        await api.admin.crearCompetidor(cliente.id, { plataforma: r, nombre: nombre.trim(), handle: handles[r].trim(), orden: porRed(r) });
-        ok.push(n);
-      } catch (err) { fallos.push(`${n}: ${(err as ErrorApi).message}`); }
-    }
-    setOcupado(false);
-    if (fallos.length) setAviso({ error: `${ok.length ? `Agregado en ${ok.join(", ")}. ` : ""}No se pudo en ${fallos.join(" · ")}` });
-    else { setAviso(`${nombre.trim()} agregado en ${ok.join(", ")}. Entra al radar semanal.`); setNombre(""); setHandles({}); }
-    alGuardar();
-  }
-  async function quitar(id: number) { await api.admin.borrarCompetidor(id); alGuardar(); }
-
-  return (
-    <div className="grid">
-      <div className="bloque" style={{ "--ancho": 7 } as React.CSSProperties}>
-        {filas.size === 0 ? <div className="vacio">Sin competidores todavía. Se recomiendan entre 4 y 6, en cada red donde estén.</div> : (
-          <div className="tabla-scroll">
-            <table className="publicaciones tarjeta matriz-competidores">
-              <thead><tr><th>Competidor</th>{redesUsadas.map(([r, n]) => <th key={r}>{n} <span className="sutil">({porRed(r)})</span></th>)}</tr></thead>
-              <tbody>{[...filas.values()].map((f) => (
-                <tr key={f.nombre}>
-                  <td><button type="button" className="enlace" onClick={() => editar(f.nombre)} title="Completar sus redes">{f.nombre}</button></td>
-                  {redesUsadas.map(([r]) => {
-                    const c = f.redes.get(r);
-                    return c ? (
-                      <td key={r}><code>{c.handle}</code>
-                        <div className="sutil">{c.ultimo_snapshot ? `snapshot ${new Date(c.ultimo_snapshot).toLocaleDateString("es-EC")}` : "aún sin snapshot"}
-                          {" · "}<button type="button" className="enlace peligro" onClick={() => quitar(c.id)}>quitar</button></div></td>
-                    ) : <td key={r} className="falta"><button type="button" className="enlace" onClick={() => editar(f.nombre)}>+ agregar</button></td>;
-                  })}
-                </tr>))}</tbody>
-            </table>
-          </div>
-        )}
-        {filas.size > 0 && <p className="sutil">El benchmark de cada red solo compara a los competidores cargados en esa red. Las celdas «+ agregar» son redes donde ese competidor todavía no entra al radar.</p>}
-      </div>
-      <form className="bloque tarjeta formulario" style={{ "--ancho": 5 } as React.CSSProperties} onSubmit={agregar}>
-        <h3>Agregar competidor</h3>
-        <label>Nombre<input required value={nombre} onChange={(e) => editar(e.target.value)} placeholder="Banco Guayaquil" list="competidores-existentes" /></label>
-        <datalist id="competidores-existentes">{[...filas.values()].map((f) => <option key={f.nombre} value={f.nombre} />)}</datalist>
-        <p className="sutil">Llena el usuario en cada red donde esté. Se crea uno por red.</p>
-        {REDES_COMPETENCIA.map(([r, n]) => {
-          const ya = filas.get(clave(nombre))?.redes.has(r);
-          return (
-            <label key={r}>{n}{ya && <span className="sutil"> · ya está</span>}
-              <input value={handles[r] ?? ""} disabled={ya} onChange={(e) => setHandles({ ...handles, [r]: e.target.value })} placeholder={EJEMPLO_HANDLE[r]} />
-            </label>
-          );
-        })}
-        <p className="sutil">El radar toma un snapshot semanal de seguidores y publicaciones vía Apify (errata E-02). Costo aproximado: unos centavos por perfil y semana.</p>
-        <button className="boton-pdf" type="submit" disabled={ocupado}>{ocupado ? "Agregando…" : "Agregar"}</button><Aviso texto={aviso} />
-      </form>
     </div>
   );
 }
