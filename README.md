@@ -214,7 +214,7 @@ Ecuador, Grupo Jerilex, Jerivet). 141 tests.
 | PT-12 Cache + live | listo (cache en proceso invalidada por la última captura; `--live` intradía provisional) |
 | PT-13 Pacing | listo (`pacing_mes`, proyecciones guardadas y evaluadas al cerrar el mes) |
 | PT-14 Alertas | listo: anomalías (STL simplificada + z-score), operativas (capturas, tokens, sin publicar, datos atrasados, radar detenido), correo diario por Resend |
-| PT-15 Radar | listo: Instagram, Facebook y TikTok vía Apify (semanal), benchmark completo, radar de pauta (Meta Ad Library) |
+| PT-15 Radar | listo: Instagram, Facebook y TikTok vía Apify (semanal), benchmark completo, radar de pauta (Meta Ad Library). Un perfil que falla dos días se pausa y avisa (migración 027) |
 | PT-16 Puente CRM | listo: PrometIO y HubSpot, 4 disparadores con ventana de 30 días |
 | PT-17 Genoma | piloto (diseño 2026-12-23): clasificación nocturna por IA, hallazgos con bootstrap, revisión a mano en `/admin/genoma`; solo lo ve el equipo hasta revisar 30 publicaciones |
 | Metas mensuales | listo (diseño 2026-12-24): meta por red y métrica en la ficha del cliente, estado en el reporte y avisos al equipo (`api/metas/`); por campaña, cuando haya pauta activa |

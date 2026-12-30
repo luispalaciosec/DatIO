@@ -91,6 +91,8 @@ export const api = {
     usuarios: () => llamar<UsuarioAdmin[]>("/admin/usuarios"),
     crearCompetidor: (cliente_id: number, cuerpo: { plataforma: string; nombre: string; handle: string; orden?: number }) =>
       llamar<{ id: number; handle: string }>(`/admin/clientes/${cliente_id}/competidores`, { method: "POST", body: JSON.stringify(cuerpo) }),
+    editarCompetidor: (id: number, cuerpo: { handle: string }) =>
+      llamar<{ estado: string }>(`/admin/competidores/${id}`, { method: "PATCH", body: JSON.stringify(cuerpo) }),
     borrarCompetidor: (id: number) => llamar<{ estado: string }>(`/admin/competidores/${id}`, { method: "DELETE" }),
     catalogos: () => llamar<Catalogos>("/admin/catalogos"),
     iniciarConexion: (proveedor: "meta" | "google" | "linkedin" | "tiktok", cliente_id: number) =>

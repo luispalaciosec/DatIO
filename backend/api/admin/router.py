@@ -395,7 +395,10 @@ async def editar_competidor(
         if plataforma is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Competidor no encontrado")
         cambios["handle"] = normalizar_handle(plataforma, cambios["handle"])
-    await repo.actualizar_competidor(competidor_id, cambios)
+    try:
+        await repo.actualizar_competidor(competidor_id, cambios)
+    except asyncpg.UniqueViolationError as e:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Ese competidor ya está en esta red") from e
     return {"estado": "ok"}
 
 

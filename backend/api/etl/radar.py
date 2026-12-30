@@ -16,11 +16,15 @@ Métricas por competidor (códigos de dim_metrica): seguidores, publicaciones (t
 las últimas publicaciones: me_gusta, comentarios, interacciones (sumas), *_promedio,
 tasa_engagement (interacciones promedio / seguidores) y publicaciones_semana (ritmo).
 Las publicaciones se guardan en competidor_publicaciones y sus imágenes en competidor_imagenes.
+
+Ahorro: Facebook y TikTok cobran por publicación. Si el historial guardado está al día se piden
+solo las 6 más recientes y los promedios se completan con las guardadas, hasta 12. Un perfil que
+no existe también se cobra: ver radar_estado.py.
 """
 
 import asyncio
 import logging
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -31,6 +35,7 @@ import httpx
 from api.config import Configuracion
 from api.etl.conector_base import hoy_en
 from api.etl.imagenes import descargar_reducida
+from api.etl.radar_estado import TEXTO_MOTIVO, Motivo
 from api.etl.repositorio import RepositorioETL
 
 log = logging.getLogger(__name__)
@@ -44,6 +49,9 @@ ACTORES = {
 }
 API = "https://api.apify.com/v2"
 ULTIMAS_PUBLICACIONES = 12
+PUBLICACIONES_CORTA = 6  # captura semanal cuando el historial guardado está al día
+REDES_CAPTURA_CORTA = ("meta_fb", "tiktok")  # Instagram cobra por perfil, no por publicación
+MINIMO_CAIDA = 3  # si fallan todos y son al menos estos, el problema es Apify, no los perfiles
 PAIS_PAUTA = "EC"
 MAX_ANUNCIOS_POR_PAGINA = 100
 
@@ -268,20 +276,23 @@ NORMALIZADORES = {"meta_ig": normalizar_instagram, "meta_fb": normalizar_faceboo
 # ---- Apify ----------------------------------------------------------------------------
 
 
-def entrada_actor(plataforma: str, handles: list[str]) -> dict[str, Any]:
+def entrada_actor(
+    plataforma: str, handles: list[str], limite: int = ULTIMAS_PUBLICACIONES
+) -> dict[str, Any]:
     if plataforma == "meta_ig":
         return {"usernames": handles}
     if plataforma == "tiktok":
         return {
             "profiles": handles,
-            "resultsPerPage": ULTIMAS_PUBLICACIONES,
+            "resultsPerPage": limite,
             "profileSorting": "latest",
-            "excludePinnedPosts": False,
+            # En la captura corta los fijados (viejos) ocuparían el lugar de los nuevos.
+            "excludePinnedPosts": limite < ULTIMAS_PUBLICACIONES,
         }
     if plataforma == "meta_fb_publicaciones":
         return {
             "startUrls": [{"url": f"https://www.facebook.com/{h}"} for h in handles],
-            "resultsLimit": ULTIMAS_PUBLICACIONES,
+            "resultsLimit": limite,
         }
     if plataforma == "pauta":
         return {
@@ -361,7 +372,11 @@ def _agrupar(plataforma: str, items: list[dict[str, Any]]) -> dict[str, list[dic
 
 
 async def perfiles_de_red(
-    config: Configuracion, plataforma: str, handles: list[str], resumen: ResumenRadar
+    config: Configuracion,
+    plataforma: str,
+    handles: list[str],
+    resumen: ResumenRadar,
+    limite: int = ULTIMAS_PUBLICACIONES,
 ) -> tuple[dict[str, Perfil], dict[str, str]]:
     """Corre el/los actores de la red y devuelve {handle: Perfil} y {actor: run_id}."""
     corridas: dict[str, str] = {}
@@ -376,7 +391,7 @@ async def perfiles_de_red(
         }, corridas
     if plataforma == "tiktok":
         items, costo, run_id = await ejecutar_actor(
-            config, ACTORES["tiktok"], entrada_actor("tiktok", handles)
+            config, ACTORES["tiktok"], entrada_actor("tiktok", handles, limite)
         )
         resumen.costo_usd += costo
         corridas[ACTORES["tiktok"]] = run_id
@@ -390,11 +405,13 @@ async def perfiles_de_red(
             posts, costo2, run2 = await ejecutar_actor(
                 config,
                 ACTORES["meta_fb_publicaciones"],
-                entrada_actor("meta_fb_publicaciones", handles),
+                entrada_actor("meta_fb_publicaciones", handles, limite),
             )
-        except CorridaApifyError as e:
-            e.corridas[ACTORES["meta_fb"]] = run1  # la primera ya se pagó
-            raise
+        except Exception as e:
+            pagadas = {ACTORES["meta_fb"]: run1}  # la primera ya se pagó
+            if isinstance(e, CorridaApifyError):
+                pagadas |= e.corridas
+            raise CorridaApifyError(str(e), pagadas) from e
         resumen.costo_usd += costo2
         corridas[ACTORES["meta_fb"]] = run1
         corridas[ACTORES["meta_fb_publicaciones"]] = run2
@@ -408,14 +425,41 @@ async def perfiles_de_red(
     raise LookupError(f"{plataforma}: sin actor de Apify todavía")
 
 
-async def _guardar_sin_datos(repo: RepositorioETL, c: dict[str, Any], error: Exception) -> None:
+def motivo_error(error: BaseException | None) -> Motivo:
+    """Por qué no corrió Apify: sin crédito o cualquier otra caída."""
+    while error is not None:
+        if isinstance(error, httpx.HTTPStatusError):
+            codigo, texto = error.response.status_code, error.response.text.lower()
+            if codigo == 402 or (codigo == 403 and "usage" in texto and "limit" in texto):
+                return "sin_credito"
+        error = error.__cause__
+    return "apify"
+
+
+def motivo_perfil(perfil: Perfil | None) -> Motivo | None:
+    """None si el perfil trajo datos. Apify devuelve un ítem de error por cada perfil malo."""
+    if perfil is None:
+        return "sin_datos"
+    if perfil.seguidores is not None or perfil.publicaciones:
+        return None
+    # Solo TikTok distingue «no existe»; Facebook dice «vacío o privado» para ambos casos.
+    crudo = perfil.crudo
+    items = [crudo, *crudo.get("videos", [])] if isinstance(crudo, dict) else []
+    if any(i.get("errorCode") == "NOT_FOUND" for i in items):
+        return "no_existe"
+    return "sin_datos"
+
+
+async def _guardar_sin_datos(
+    repo: RepositorioETL, c: dict[str, Any], error: Exception, crudo: Any = None
+) -> None:
     """Una corrida cobrada que no trajo datos también deja su run_id, para repartir su costo."""
     if isinstance(error, CorridaApifyError):
         await repo.guardar_raw_competidor(
             c["id"],
             ",".join(error.corridas),
             {"runs": error.corridas, "handle": c["handle"]},
-            {"error": str(error)},
+            {"error": str(error), "respuesta": crudo},
         )
 
 
@@ -433,44 +477,83 @@ async def correr_radar(
         return resumen
     pendientes = await repo.competidores_para_radar(dias_minimos, cliente_id, forzar)
     fecha = hoy_en(config.zona_horaria)
-    por_plataforma: dict[str, list[dict[str, Any]]] = {}
+    # Una corrida por red y tamaño de captura.
+    grupos: dict[tuple[str, int], list[dict[str, Any]]] = {}
     for c in pendientes:
-        por_plataforma.setdefault(c["plataforma"], []).append(c)
+        corta = c["plataforma"] in REDES_CAPTURA_CORTA and c["al_dia"]
+        limite = PUBLICACIONES_CORTA if corta else ULTIMAS_PUBLICACIONES
+        grupos.setdefault((c["plataforma"], limite), []).append(c)
 
-    for plataforma, comps in por_plataforma.items():
-        handles = [c["handle"] for c in comps]
-        try:
-            perfiles, corridas = await perfiles_de_red(config, plataforma, handles, resumen)
-        except LookupError as e:
-            resumen.omitidos.append(str(e))
-            continue
-        except Exception as e:
-            log.exception("Radar %s falló", plataforma)
-            for c in comps:
-                resumen.errores[c["id"]] = f"{type(e).__name__}: {e}"
-                await _guardar_sin_datos(repo, c, e)
-            continue
-        for c in comps:
-            perfil = perfiles.get(c["handle"].lower())
-            if perfil is None:
-                resumen.errores[c["id"]] = "Apify no devolvió este perfil (¿usuario incorrecto?)"
-                await _guardar_sin_datos(repo, c, CorridaApifyError("sin perfil", corridas))
-                continue
-            await repo.guardar_raw_competidor(
-                c["id"], ",".join(corridas), {"runs": corridas, "handle": c["handle"]}, perfil.crudo
-            )
-            valores = metricas_de_perfil(perfil)
-            resumen.snapshots += await repo.upsert_snapshot_competidor(c["id"], fecha, valores)
-            if perfil.publicaciones:
-                await repo.upsert_publicaciones_competidor(c["id"], fecha, perfil.publicaciones)
-            resumen.competidores += 1
-            if perfil.foto_url:
-                await repo.actualizar_logo_competidor(c["id"], str(perfil.foto_url))
-            await guardar_imagenes(repo, c["id"], perfil.foto_url, perfil.publicaciones)
+    con_pagina: list[dict[str, Any]] = []
+    for (plataforma, limite), comps in grupos.items():
+        capturados = await _capturar_grupo(repo, config, plataforma, limite, comps, fecha, resumen)
+        if plataforma == "meta_fb":
+            con_pagina += capturados
 
-    if pauta:
-        await correr_radar_pauta(repo, config, resumen, por_plataforma.get("meta_fb", []), fecha)
+    if pauta:  # solo páginas que respondieron: los anuncios de una que no existe también se pagan
+        await correr_radar_pauta(repo, config, resumen, con_pagina, fecha)
     return resumen
+
+
+async def _capturar_grupo(
+    repo: RepositorioETL,
+    config: Configuracion,
+    plataforma: str,
+    limite: int,
+    comps: list[dict[str, Any]],
+    fecha: date,
+    resumen: ResumenRadar,
+) -> list[dict[str, Any]]:
+    """Captura los perfiles de una corrida y devuelve los competidores que trajeron datos."""
+    try:
+        perfiles, corridas = await perfiles_de_red(
+            config, plataforma, [c["handle"] for c in comps], resumen, limite
+        )
+    except LookupError as e:
+        resumen.omitidos.append(str(e))
+        return []
+    except Exception as e:
+        log.exception("Radar %s falló", plataforma)
+        for c in comps:
+            resumen.errores[c["id"]] = f"{type(e).__name__}: {e}"
+            await _guardar_sin_datos(repo, c, e)
+            await repo.marcar_fallo_competidor(c["id"], motivo_error(e), fecha)
+        return []
+
+    motivos = {c["id"]: motivo_perfil(perfiles.get(c["handle"].lower())) for c in comps}
+    if len(comps) >= MINIMO_CAIDA and all(m == "sin_datos" for m in motivos.values()):
+        motivos = dict.fromkeys(motivos, "apify")
+    capturados = []
+    for c in comps:
+        perfil = perfiles.get(c["handle"].lower())
+        motivo = motivos[c["id"]]
+        if perfil is None or motivo is not None:
+            motivo = motivo or "sin_datos"
+            resumen.errores[c["id"]] = f"{c['handle']}: {TEXTO_MOTIVO[motivo]}"
+            await _guardar_sin_datos(
+                repo, c, CorridaApifyError("sin perfil", corridas), perfil.crudo if perfil else None
+            )
+            await repo.marcar_fallo_competidor(c["id"], motivo, fecha)
+            continue
+        await repo.guardar_raw_competidor(
+            c["id"], ",".join(corridas), {"runs": corridas, "handle": c["handle"]}, perfil.crudo
+        )
+        if perfil.publicaciones:
+            await repo.upsert_publicaciones_competidor(c["id"], fecha, perfil.publicaciones)
+        base = perfil
+        if limite < ULTIMAS_PUBLICACIONES and perfil.publicaciones:
+            historial = await repo.ultimas_publicaciones_competidor(c["id"], ULTIMAS_PUBLICACIONES)
+            base = replace(perfil, publicaciones=historial)
+        resumen.snapshots += await repo.upsert_snapshot_competidor(
+            c["id"], fecha, metricas_de_perfil(base)
+        )
+        await repo.limpiar_fallo_competidor(c["id"])
+        resumen.competidores += 1
+        capturados.append(c)
+        if perfil.foto_url:
+            await repo.actualizar_logo_competidor(c["id"], str(perfil.foto_url))
+        await guardar_imagenes(repo, c["id"], perfil.foto_url, perfil.publicaciones)
+    return capturados
 
 
 # ---- Radar de pauta (Meta Ad Library) --------------------------------------------------

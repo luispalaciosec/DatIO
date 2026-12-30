@@ -8,6 +8,7 @@ from typing import Any
 
 import asyncpg
 
+from api.etl.radar_estado import MAX_FALLOS, MOTIVOS_SERVICIO, Motivo
 from api.observabilidad import limpiar_texto
 
 
@@ -326,24 +327,81 @@ class RepositorioETL:
     async def competidores_para_radar(
         self, dias_minimos: int = 7, cliente_id: int | None = None, forzar: bool = False
     ) -> list[dict[str, Any]]:
-        """Competidores de clientes activos cuyo último snapshot tiene más de N días (o todos)."""
+        """Competidores de clientes activos cuyo último snapshot tiene más de N días (o todos).
+
+        Un perfil pausado por fallos no se consulta ni con `forzar`: se pagaría para nada.
+        `al_dia`: el historial guardado alcanza para pedir solo las publicaciones más recientes.
+        No alcanza si hay menos de 12 con compartidos, si se saltó una semana o si publica tanto
+        que 6 no cubren la semana."""
         filas = await self._pool.fetch(
             """
             SELECT k.id, k.cliente_id, k.plataforma, k.nombre, k.handle, k.logo_url,
-                   (SELECT max(fecha_snapshot) FROM fct_competidor_snapshot s
-                     WHERE s.competidor_id = k.id) AS ultimo
+                   u.ultimo, k.por_capturar, h.completas, h.recientes
             FROM   cliente_competidores k JOIN clientes c ON c.id = k.cliente_id
-            WHERE  c.activo AND ($1::bigint IS NULL OR k.cliente_id = $1)
+            LEFT   JOIN LATERAL (
+                     SELECT max(fecha_snapshot) AS ultimo FROM fct_competidor_snapshot s
+                     WHERE  s.competidor_id = k.id) u ON TRUE
+            LEFT   JOIN LATERAL (
+                     SELECT count(*) AS completas,
+                            count(*) FILTER (WHERE p.publicado_en >= u.ultimo - 7) AS recientes
+                     FROM   competidor_publicaciones p
+                     WHERE  p.competidor_id = k.id AND p.compartidos IS NOT NULL) h ON TRUE
+            WHERE  c.activo AND ($1::bigint IS NULL OR k.cliente_id = $1) AND k.fallos < $2
             ORDER  BY k.plataforma, k.cliente_id, k.orden, k.id
             """,
             cliente_id,
+            MAX_FALLOS,
         )
         salida = []
         for f in filas:
             d = dict(f)
-            if forzar or d["ultimo"] is None or (date.today() - d["ultimo"]).days >= dias_minimos:
+            dias = (date.today() - d["ultimo"]).days if d["ultimo"] is not None else None
+            completas, recientes = int(d.pop("completas")), int(d.pop("recientes"))
+            d["al_dia"] = (
+                dias is not None and dias <= dias_minimos + 3 and completas >= 12 and recientes < 6
+            )
+            if forzar or d["por_capturar"] or dias is None or dias >= dias_minimos:
                 salida.append(d)
         return salida
+
+    async def marcar_fallo_competidor(self, competidor_id: int, motivo: Motivo, dia: date) -> None:
+        """Un fallo por día como máximo. Las caídas de Apify se anotan sin contar contra el
+        perfil."""
+        await self._pool.execute(
+            """
+            UPDATE cliente_competidores
+            SET    fallos = fallos + CASE WHEN $3 AND fallo_en IS DISTINCT FROM $4::date
+                                          THEN 1 ELSE 0 END,
+                   fallo_motivo = $2,
+                   fallo_en = CASE WHEN $3 THEN $4::date ELSE fallo_en END
+            WHERE  id = $1
+            """,
+            competidor_id,
+            motivo,
+            motivo not in MOTIVOS_SERVICIO,
+            dia,
+        )
+
+    async def limpiar_fallo_competidor(self, competidor_id: int) -> None:
+        await self._pool.execute(
+            "UPDATE cliente_competidores SET fallos = 0, fallo_motivo = NULL, fallo_en = NULL, "
+            "por_capturar = FALSE "
+            "WHERE id = $1 AND (fallos > 0 OR fallo_motivo IS NOT NULL OR por_capturar)",
+            competidor_id,
+        )
+
+    async def ultimas_publicaciones_competidor(
+        self, competidor_id: int, limite: int
+    ) -> list[dict[str, Any]]:
+        filas = await self._pool.fetch(
+            "SELECT id_externo, publicado_en, me_gusta, comentarios, compartidos "
+            "FROM competidor_publicaciones "
+            "WHERE competidor_id = $1 AND compartidos IS NOT NULL "
+            "ORDER BY publicado_en DESC NULLS LAST, id_externo DESC LIMIT $2",
+            competidor_id,
+            limite,
+        )
+        return [dict(f) for f in filas]
 
     async def guardar_raw_competidor(
         self, competidor_id: int, endpoint: str, params: dict[str, Any] | None, payload: Any
@@ -368,14 +426,15 @@ class RepositorioETL:
                 """
                 INSERT INTO competidor_publicaciones
                        (competidor_id, id_externo, tipo, publicado_en, permalink, caption,
-                        thumbnail_url, me_gusta, comentarios, reproducciones, fecha_snapshot)
-                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+                        thumbnail_url, me_gusta, comentarios, reproducciones, fecha_snapshot,
+                        compartidos)
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
                 ON CONFLICT (competidor_id, id_externo) DO UPDATE SET
                     tipo = EXCLUDED.tipo, publicado_en = EXCLUDED.publicado_en,
                     permalink = EXCLUDED.permalink, caption = EXCLUDED.caption,
                     thumbnail_url = EXCLUDED.thumbnail_url, me_gusta = EXCLUDED.me_gusta,
                     comentarios = EXCLUDED.comentarios, reproducciones = EXCLUDED.reproducciones,
-                    fecha_snapshot = EXCLUDED.fecha_snapshot
+                    fecha_snapshot = EXCLUDED.fecha_snapshot, compartidos = EXCLUDED.compartidos
                 """,
                 [
                     (
@@ -390,6 +449,8 @@ class RepositorioETL:
                         p.get("comentarios"),
                         p.get("reproducciones"),
                         fecha_snapshot,
+                        # Redes con compartidos: si la publicación no trae el dato, son 0.
+                        (p["compartidos"] or 0) if "compartidos" in p else None,
                     )
                     for p in publicaciones
                 ],

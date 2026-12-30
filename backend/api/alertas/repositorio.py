@@ -6,6 +6,8 @@ from typing import Any
 
 import asyncpg
 
+from api.etl.radar_estado import MAX_FALLOS, MOTIVOS_SERVICIO, REDES_SIN_RADAR
+
 METRICAS_VIGILADAS: dict[str, list[str]] = {
     "meta_ig": ["alcance", "impresiones", "interacciones", "seguidores"],
     "meta_fb": ["interacciones", "visualizaciones_pagina", "seguidores"],
@@ -254,12 +256,43 @@ class RepositorioAlertas:
             FROM   clientes c
             JOIN   cliente_competidores k ON k.cliente_id = c.id
             LEFT   JOIN fct_competidor_snapshot s ON s.competidor_id = k.id
-            WHERE  c.activo
+            WHERE  c.activo AND k.fallos < $2 AND NOT (k.plataforma = ANY($3::text[]))
             GROUP  BY c.id
             HAVING max(s.fecha_snapshot) IS NULL
                 OR max(s.fecha_snapshot) < current_date - $1::int
             """,
             dias,
+            MAX_FALLOS,
+            list(REDES_SIN_RADAR),
+        )
+        return [dict(f) for f in filas]
+
+    async def radar_perfiles_pausados(self) -> list[dict[str, Any]]:
+        """Perfiles de la competencia que el radar dejó de consultar: hay que corregirlos."""
+        filas = await self._pool.fetch(
+            """
+            SELECT k.id, k.cliente_id, c.nombre AS cliente, k.plataforma, k.nombre, k.handle,
+                   k.fallo_motivo AS motivo
+            FROM   cliente_competidores k JOIN clientes c ON c.id = k.cliente_id
+            WHERE  c.activo AND k.fallos >= $1
+            ORDER  BY k.cliente_id, k.id
+            """,
+            MAX_FALLOS,
+        )
+        return [dict(f) for f in filas]
+
+    async def radar_sin_servicio(self) -> list[dict[str, Any]]:
+        """Clientes cuya última captura falló por Apify, no por el perfil."""
+        filas = await self._pool.fetch(
+            """
+            SELECT k.cliente_id, c.nombre AS cliente, count(*) AS competidores,
+                   bool_or(k.fallo_motivo = 'sin_credito') AS sin_credito
+            FROM   cliente_competidores k JOIN clientes c ON c.id = k.cliente_id
+            WHERE  c.activo AND k.fallos < $1 AND k.fallo_motivo = ANY($2::text[])
+            GROUP  BY k.cliente_id, c.nombre ORDER BY k.cliente_id
+            """,
+            MAX_FALLOS,
+            list(MOTIVOS_SERVICIO),
         )
         return [dict(f) for f in filas]
 

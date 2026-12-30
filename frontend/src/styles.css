@@ -471,8 +471,22 @@ table.tarjeta strong { font-weight: 500; color: var(--color-secundario); }
 .tabs a.sin-cuenta:not(.activa) { opacity: .45; }
 
 /* Competidores: matriz competidor × red */
-.matriz-competidores td { vertical-align: top; }
-.matriz-competidores td .sutil { margin-top: 4px; font-size: 11px; }
+table.matriz-competidores tbody td { vertical-align: top; }
+.matriz-competidores td.con-fallo { background: #fef2f2; }
+.matriz-competidores td.con-fallo :is(.aviso, .enlace.peligro) { color: #991b1b; }
+.matriz-competidores code { overflow-wrap: anywhere; }
+.perfil-estado { margin: 4px 0 6px; min-width: 15ch; max-width: 34ch; font-size: 12px; line-height: 1.45; color: var(--gris-500); }
+.perfil-estado.mal { color: #991b1b; }
+.perfil-estado.atencion { color: #9a3412; }
+.competidores-admin .aviso-ok { margin-bottom: 12px; font-size: 13px; color: #166534; }
+.perfil-acciones { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.perfil-acciones .enlace { padding: 4px 0; font-size: 12px; }
+.perfil-corregir { display: flex; flex-direction: column; gap: 8px; min-width: 200px; }
+.perfil-corregir label { font-size: 12px; color: var(--gris-700); }
+.perfil-corregir input { width: 100%; padding: 8px 10px; border: 1px solid #767676; border-radius: 10px; background: #fff; font: inherit; font-size: 14px; color: inherit; }
+.perfil-corregir input[aria-invalid="true"] { border-color: var(--rojo); }
+.radar-resumen { margin: 0 0 14px; max-width: 70ch; padding: 10px 14px; border: 1px solid #fecaca; border-radius: var(--radio-sm); background: #fef2f2; font-size: 13px; line-height: 1.5; color: #991b1b; }
+@media (pointer: coarse) { .perfil-corregir input { font-size: 16px; } .perfil-acciones .enlace { padding: 12px 0; } }
 .matriz-competidores td.falta { background: var(--gris-50, #f8fafc); }
 .enlace.peligro { color: var(--rojo); }
 .formulario input:disabled { opacity: .55; }
