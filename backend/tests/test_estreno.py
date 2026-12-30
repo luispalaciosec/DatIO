@@ -267,3 +267,34 @@ async def test_override_rechaza_metricas_inventadas(
                 assert (await http.put(url, json=bueno, headers=equipo)).status_code == 200
     finally:
         await _borrar_instancia(pool, plantilla)
+
+
+@pytest.mark.parametrize("aviso_falla", [False, True])
+async def test_un_reporte_mensual_roto_no_frena_a_los_demas(
+    config, monkeypatch: pytest.MonkeyPatch, aviso_falla: bool
+) -> None:  # type: ignore[no-untyped-def]
+    class Repo:
+        def __init__(self, _: object) -> None: ...
+
+        async def instancias_activas(self) -> list[dict[str, object]]:
+            return [{"cliente_id": 1, "cliente": "Roto"}, {"cliente_id": 2, "cliente": "Sano"}]
+
+    async def enviar(_pool, _cfg, cliente_id, _periodo, automatico=False):  # type: ignore[no-untyped-def]
+        if cliente_id == 1:
+            raise KeyError("dato con detalle privado")
+        return envio_mod.ResultadoEnvio("Sano", "enviado")
+
+    avisos: list[tuple[str, str]] = []
+
+    async def avisar(_pool, _cfg, cliente, _mes, motivo):  # type: ignore[no-untyped-def]
+        avisos.append((cliente, motivo))
+        if aviso_falla:
+            raise ConnectionError("sin base")
+
+    monkeypatch.setattr(envio_mod, "RepositorioReportes", Repo)
+    monkeypatch.setattr(envio_mod, "enviar_reporte", enviar)
+    monkeypatch.setattr(envio_mod, "avisar_fallo_al_equipo", avisar)
+    cfg = config.model_copy(update={"resend_api_key": "re_test"})
+    r = await enviar_mensuales(None, cfg, date(2027, 1, 1))  # type: ignore[arg-type]
+    assert [(e.cliente, e.estado) for e in r] == [("Roto", "error"), ("Sano", "enviado")]
+    assert avisos == [("Roto", "falla interna (KeyError)")]  # sin el detalle técnico

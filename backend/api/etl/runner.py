@@ -57,8 +57,8 @@ async def correr_todos(
         if cuenta.plataforma not in mapeos:
             mapeos[cuenta.plataforma] = dict(await repo.mapeo_plataforma(cuenta.plataforma))
         for clase in clases:
-            conector = clase(cuenta, repo, mapeos[cuenta.plataforma], config)  # type: ignore[arg-type]
             try:
+                conector = clase(cuenta, repo, mapeos[cuenta.plataforma], config)  # type: ignore[arg-type]
                 resumen.resultados.append(await conector.correr(hasta, provisional_desde))
             except Exception as e:
                 log.exception("Conector %s falló para cuenta %s", clase.codigo, cuenta.id)

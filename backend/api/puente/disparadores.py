@@ -53,6 +53,7 @@ class ResumenPuente:
     disparos: list[Disparo] = field(default_factory=list)
     clientes_evaluados: int = 0
     omitidos: list[str] = field(default_factory=list)
+    fallos: list[str] = field(default_factory=list)  # clientes que no se pudieron evaluar
 
 
 def _fmt(v: float) -> str:
@@ -235,56 +236,71 @@ async def correr_puente(
 ) -> ResumenPuente:
     resumen = ResumenPuente()
     for cliente in await repo.clientes_con_crm(cliente_id):
-        resumen.clientes_evaluados += 1
-        credencial = (
-            await repo.credencial_crm(int(cliente["id"]), config.clave_cifrado)
-            if config.clave_cifrado
-            else None
-        )
-        crm = adaptador(config, cliente["crm_proveedor"], credencial, cliente["crm_config"])
-        if crm is None:
-            resumen.omitidos.append(
-                f"{cliente['nombre']}: CRM {cliente['crm_proveedor']} sin credencial"
-            )
-            continue
-        for d in await evaluar_cliente(repo, cliente, hoy):
-            if await repo.disparo_reciente(d.cliente_id, d.accion.codigo, DIAS_DEDUPE):
-                continue
-            if simular:
-                resumen.disparos.append(d)
-                continue
-            try:
-                r = await crm.ejecutar(
-                    d.accion, str(cliente["crm_empresa_ref"]), cliente.get("crm_contacto_ref")
-                )
-                d.objeto_ref = r.objeto_ref
-                d.contexto["url"] = r.url
-            except CrmError as e:
-                d.error = str(e)
-                log.warning("Puente CRM: %s falló: %s", d.accion.codigo, e)
-            except Exception as e:  # red caída, etc.: se registra y se reintenta mañana
-                d.error = f"{type(e).__name__}: {e}"
-                log.exception("Puente CRM: %s falló", d.accion.codigo)
-            await repo.registrar_disparo(
-                d.cliente_id,
-                d.cuenta_id,
-                d.accion.codigo,
-                d.accion.titulo,
-                d.contexto,
-                d.objeto_ref,
-                d.error,
-            )
-            await repo.crear_alerta(
-                d.cuenta_id,
-                f"{'✓' if d.error is None else '✗'} CRM · {d.accion.titulo}",
-                {
-                    "clave": d.accion.codigo,
-                    "cliente_id": d.cliente_id,
-                    "crm": cliente["crm_proveedor"],
-                    "objeto_ref": d.objeto_ref,
-                    "error": d.error,
-                    "evidencia": d.accion.evidencia,
-                },
-            )
-            resumen.disparos.append(d)
+        try:
+            await _correr_cliente(repo, config, cliente, hoy, simular, resumen)
+        except Exception as e:  # datos raros de un cliente: los demás siguen
+            log.exception("Puente CRM: el cliente %s falló", cliente["id"])
+            resumen.fallos.append(f"{cliente['nombre']}: {type(e).__name__}")
     return resumen
+
+
+async def _correr_cliente(
+    repo: RepositorioPuente,
+    config: Configuracion,
+    cliente: dict[str, Any],
+    hoy: date,
+    simular: bool,
+    resumen: ResumenPuente,
+) -> None:
+    resumen.clientes_evaluados += 1
+    credencial = (
+        await repo.credencial_crm(int(cliente["id"]), config.clave_cifrado)
+        if config.clave_cifrado
+        else None
+    )
+    crm = adaptador(config, cliente["crm_proveedor"], credencial, cliente["crm_config"])
+    if crm is None:
+        resumen.omitidos.append(
+            f"{cliente['nombre']}: CRM {cliente['crm_proveedor']} sin credencial"
+        )
+        return
+    for d in await evaluar_cliente(repo, cliente, hoy):
+        if await repo.disparo_reciente(d.cliente_id, d.accion.codigo, DIAS_DEDUPE):
+            continue
+        if simular:
+            resumen.disparos.append(d)
+            continue
+        try:
+            r = await crm.ejecutar(
+                d.accion, str(cliente["crm_empresa_ref"]), cliente.get("crm_contacto_ref")
+            )
+            d.objeto_ref = r.objeto_ref
+            d.contexto["url"] = r.url
+        except CrmError as e:
+            d.error = str(e)
+            log.warning("Puente CRM: %s falló: %s", d.accion.codigo, e)
+        except Exception as e:  # red caída, etc.: se registra y se reintenta mañana
+            d.error = f"{type(e).__name__}: {e}"
+            log.exception("Puente CRM: %s falló", d.accion.codigo)
+        await repo.registrar_disparo(
+            d.cliente_id,
+            d.cuenta_id,
+            d.accion.codigo,
+            d.accion.titulo,
+            d.contexto,
+            d.objeto_ref,
+            d.error,
+        )
+        await repo.crear_alerta(
+            d.cuenta_id,
+            f"{'✓' if d.error is None else '✗'} CRM · {d.accion.titulo}",
+            {
+                "clave": d.accion.codigo,
+                "cliente_id": d.cliente_id,
+                "crm": cliente["crm_proveedor"],
+                "objeto_ref": d.objeto_ref,
+                "error": d.error,
+                "evidencia": d.accion.evidencia,
+            },
+        )
+        resumen.disparos.append(d)
