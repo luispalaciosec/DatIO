@@ -172,7 +172,9 @@ documentadas en el commit. Los seeds son idempotentes y se pueden volver a corre
 - **Cron**: Railway, servicio `datio-cron`, mismo repo, `Cron Schedule = 0 11 * * *` (06:00
   Ecuador), `python -m api.etl.cli`. Ejecuta en orden: captura de todas las cuentas (re-sync
   28 días), radar semanal, alertas y correo al equipo, puente CRM, evaluación de proyecciones,
-  envío mensual del PDF (días 1 a 5) y mantenimiento los domingos. **Toda variable nueva en
+  envío mensual del PDF (días 1 a 5) y mantenimiento los domingos. Cada paso va aislado: si uno
+  falla, los demás siguen y llega un correo. Railway solo lo marca en rojo si falla un paso o
+  todas las cuentas; una cuenta suelta sale en Alertas. **Toda variable nueva en
   `DatIO` debe replicarse en `datio-cron`** (referencia `${{DatIO.NOMBRE}}`) o moverse a
   Shared Variables; ya causó dos incidentes.
 - **Frontend**: Vercel, proyecto `dat-io`, root `frontend/`. https://dat-io.vercel.app

@@ -273,3 +273,28 @@ async def test_adaptador_hubspot_deal_y_task(monkeypatch: pytest.MonkeyPatch) ->
     )
     with pytest.raises(CrmError, match="401"):
         await CrmHubspot("malo").ejecutar(Accion("x", "oportunidad", "T", "e"), "c-1", None)
+
+
+async def test_un_cliente_con_datos_rotos_no_frena_a_los_demas(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import api.puente.disparadores as mod
+
+    repo = RepoFalso({}, gasto=None, engagement=None)
+    (cliente,) = await repo.clientes_con_crm()
+    evaluados: list[int] = []
+
+    async def clientes(_: int | None = None) -> list[dict[str, Any]]:
+        return [{**cliente, "id": 1, "nombre": "Roto"}, {**cliente, "id": 2, "nombre": "Sano"}]
+
+    async def evaluar(_: Any, c: dict[str, Any], hoy: date) -> list[Any]:
+        evaluados.append(c["id"])
+        if c["id"] == 1:
+            raise KeyError("dato raro")
+        return []
+
+    monkeypatch.setattr(repo, "clientes_con_crm", clientes)
+    monkeypatch.setattr(mod, "evaluar_cliente", evaluar)
+    monkeypatch.setattr(mod, "adaptador", lambda *a, **k: CrmFalso())
+    r = await correr_puente(repo, Configuracion(clave_cifrado=""), HOY)  # type: ignore
+    assert evaluados == [1, 2] and r.fallos == ["Roto: KeyError"]

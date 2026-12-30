@@ -134,7 +134,7 @@ async def enviar_reporte(
             type(e).__name__,
             render.sin_token(str(e), token),
         )
-        estado, error = "error", f"falla interna ({type(e).__name__})"
+        estado, error = "error", _falla_interna(e)
         if (
             entregando
             and isinstance(e, httpx.TransportError)
@@ -184,6 +184,10 @@ async def avisar_fallo_al_equipo(
         log.warning("No se pudo avisar al equipo del fallo de %s: %s", cliente, error)
 
 
+def _falla_interna(e: Exception) -> str:
+    return f"falla interna ({type(e).__name__})"
+
+
 async def enviar_mensuales(
     pool: asyncpg.Pool, config: Configuracion, hoy: date
 ) -> list[ResultadoEnvio]:
@@ -193,7 +197,16 @@ async def enviar_mensuales(
     periodo, _ = mes_anterior(hoy)
     salida = []
     for inst in await RepositorioReportes(pool).instancias_activas():
-        r = await enviar_reporte(pool, config, inst["cliente_id"], periodo, automatico=True)
+        try:
+            r = await enviar_reporte(pool, config, inst["cliente_id"], periodo, automatico=True)
+        except Exception as e:  # el reporte de un cliente no deja sin el suyo a los demás
+            log.exception("Envío mensual del cliente %s falló", inst["cliente_id"])
+            r = ResultadoEnvio(str(inst["cliente"]), "error", error=_falla_interna(e))
+            mes = f"{MESES[periodo.month - 1]} de {periodo.year}"
+            try:
+                await avisar_fallo_al_equipo(pool, config, r.cliente, mes, _falla_interna(e))
+            except Exception:
+                log.exception("No se pudo avisar al equipo del fallo de %s", r.cliente)
         if r.estado not in ("ya_enviado", "sin_destinatarios"):
             salida.append(r)
     return salida
